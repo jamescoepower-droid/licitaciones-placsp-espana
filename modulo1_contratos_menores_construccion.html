@@ -451,6 +451,24 @@
     .screen { display: none; }
     .screen.active { display: block; }
 
+    .secondary-locked {
+      opacity: 0.55;
+      pointer-events: none;
+      filter: grayscale(0.25);
+    }
+    .secondary-panel {
+      border: 1px dashed #b7c4d3;
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-top: 12px;
+    }
+    .secondary-panel > summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: #334155;
+      font-size: 0.9rem;
+    }
     .empty-state {
       text-align: center;
       padding: 28px 16px;
@@ -539,37 +557,21 @@
         </div>
         <div class="fixed-filters">
           <span class="chip">Marco legal: Art. 118 LCSP (Contrato menor)</span>
-          <span class="chip">Obras (art. 13): &lt; 40.000 €</span>
-          <span class="chip">Servicios (art. 17): &lt; 15.000 €</span>
-          <span class="chip">Suministros (art. 16): &lt; 15.000 €</span>
-          <span class="chip">Mixtos (art. 18): según prestación principal</span>
           <span class="chip active-platform">Registro descriptivo (sin auditoría)</span>
         </div>
 
         <div class="level-selector" id="classFilters">
           <label class="level-check">
-            <input type="checkbox" class="class-filter" value="obras_40k" checked />
-            Obras · art. 13 (&lt; 40.000 €)
+            <input type="checkbox" class="class-filter" value="obras_40k,mixto_obra_40k" checked />
+            Obras y mixtos de obra · art. 13/18 (&lt; 40.000 €)
           </label>
           <label class="level-check">
-            <input type="checkbox" class="class-filter" value="servicios_15k" checked />
-            Servicios · art. 17 (&lt; 15.000 €)
-          </label>
-          <label class="level-check">
-            <input type="checkbox" class="class-filter" value="suministros_15k" checked />
-            Suministros · art. 16 (&lt; 15.000 €)
-          </label>
-          <label class="level-check">
-            <input type="checkbox" class="class-filter" value="mixto_obra_40k" checked />
-            Mixto · art. 18 (principal: obra &lt; 40.000 €)
-          </label>
-          <label class="level-check">
-            <input type="checkbox" class="class-filter" value="mixto_serv_sum_15k" checked />
-            Mixto · art. 18 (principal: serv./sum. &lt; 15.000 €)
+            <input type="checkbox" class="class-filter" value="servicios_15k,suministros_15k,mixto_serv_sum_15k" checked />
+            Servicios, suministros y mixtos afines · art. 16/17/18 (&lt; 15.000 €)
           </label>
         </div>
 
-        <details class="card" style="background:#f8fafc; padding:14px; margin-bottom:14px;" open>
+        <details class="card secondary-panel" id="manualImportDetails" style="padding:14px; margin-bottom:14px;">
           <summary style="cursor:pointer; font-weight:700; color:#0b2d45;">
             + Añadir o importar convocatoria real (alta manual, JSON/CSV o texto de PLACSP/Junta)
           </summary>
@@ -774,12 +776,10 @@
             </div>
           </div>
 
-          <div class="card" style="background:#f8fafc; margin-top:12px; margin-bottom:12px; padding:14px;">
-            <div class="card-header" style="margin-bottom:8px; padding-bottom:8px;">
-              <div>
-                <h3 style="margin:0; font-size:0.98rem; color:#0b2d45;">Acceso y lectura de contenido público del expediente</h3>
-                <p class="card-desc">Carga un archivo público descargado (.txt, .html, .json) o pega el extracto del anuncio/PCAP para consultarlo y guardarlo en el paquete.</p>
-              </div>
+          <details id="secondaryImportDetails" class="secondary-panel secondary-locked" style="margin-top:12px; margin-bottom:12px;">
+            <summary>Opcional · Acceso y lectura de contenido público del expediente (.txt, .html, .json o extracto)</summary>
+            <div style="margin-top:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <p class="card-desc" style="margin:0;">Carga un archivo público descargado o pega el extracto del anuncio/PCAP para consultarlo y guardarlo en el paquete.</p>
               <button type="button" class="btn btn-secondary btn-sm" id="btnOpenPublicUrl" disabled>Abrir URL real ↗</button>
             </div>
             <div class="grid-2">
@@ -795,7 +795,7 @@
               <label for="publicExtractTextarea">Contenido público del expediente (extracto / cláusulas / anuncio)</label>
               <textarea id="publicExtractTextarea" placeholder="Pega aquí el texto público del anuncio, boletín oficial o cláusulas del PCAP/PPT..."></textarea>
             </div>
-          </div>
+          </details>
 
           <div id="importFeedback"></div>
 
@@ -863,7 +863,7 @@
         </div>
       </div>
 
-      <div class="notebook-card" data-notebook-screen="s2">
+      <div class="notebook-card" data-notebook-screen="s2" data-secondary-after-import="true">
         <div class="notebook-header">
           <h3 class="notebook-title">Cuaderno de notas · Pantalla 2 (Requisitos PCAP)</h3>
           <span class="notebook-meta" id="notes-meta-s2">0 notas guardadas</span>
@@ -906,7 +906,7 @@
         </div>
       </div>
 
-      <div class="notebook-card" data-notebook-screen="s3">
+      <div class="notebook-card" data-notebook-screen="s3" data-secondary-after-import="true">
         <div class="notebook-header">
           <h3 class="notebook-title">Cuaderno de notas · Pantalla 3 (Requisitos PPT y Medios)</h3>
           <span class="notebook-meta" id="notes-meta-s3">0 notas guardadas</span>
@@ -956,7 +956,7 @@
         </div>
       </div>
 
-      <div class="notebook-card" data-notebook-screen="s4">
+      <div class="notebook-card" data-notebook-screen="s4" data-secondary-after-import="true">
         <div class="notebook-header">
           <h3 class="notebook-title">Cuaderno de notas · Pantalla 4 (Resumen y Exportación)</h3>
           <span class="notebook-meta" id="notes-meta-s4">0 notas guardadas</span>
@@ -995,6 +995,115 @@
       } catch (e) {}
     }
 
+    const STORAGE_KEY_NOTES = "mod1_notebooks_v1";
+
+    function loadNotebooks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_NOTES);
+        if (!raw) return { s1: [], s2: [], s3: [], s4: [] };
+        const parsed = JSON.parse(raw);
+        return {
+          s1: Array.isArray(parsed.s1) ? parsed.s1 : [],
+          s2: Array.isArray(parsed.s2) ? parsed.s2 : [],
+          s3: Array.isArray(parsed.s3) ? parsed.s3 : [],
+          s4: Array.isArray(parsed.s4) ? parsed.s4 : []
+        };
+      } catch (e) {
+        return { s1: [], s2: [], s3: [], s4: [] };
+      }
+    }
+
+    function saveNotebooks() {
+      try {
+        localStorage.setItem(STORAGE_KEY_NOTES, JSON.stringify(appState.notebooks));
+      } catch (e) {}
+    }
+
+    function upsertExpedientesCatalogo(nuevosItems) {
+      const mapa = new Map();
+      for (const item of Array.isArray(nuevosItems) ? nuevosItems : []) {
+        if (item && item.id) mapa.set(String(item.id).trim(), item);
+      }
+      for (const item of CATALOGO_REALES) {
+        const key = String(item.id).trim();
+        if (!mapa.has(key)) mapa.set(key, item);
+      }
+      CATALOGO_REALES = Array.from(mapa.values());
+      saveExpedientes(CATALOGO_REALES);
+    }
+
+    function normalizeExpediente(x, defaults = {}) {
+      const id = String(x.id || "").trim();
+      const organo = String(x.organo || "").trim();
+      const objeto = String(x.objeto || organo || "Expediente");
+      const pbl = Number(x.pbl) || 0;
+      const regimen = x.regimen || defaults.regimen || (pbl > 15000 ? "obras_40k" : "servicios_15k");
+      const umbralReferencia = Number(x.umbralReferencia) || defaults.umbralReferencia ||
+        ((regimen === "obras_40k" || regimen === "mixto_obra_40k") ? 40000 : 15000);
+      const nivel = x.nivel || defaults.nivel || "estatal";
+      const nivelLabel = x.nivelLabel || defaults.nivelLabel ||
+        (nivel === "local" ? "Local" : (nivel === "autonomico" ? "Autonómico" : "Estatal (PLACSP)"));
+      const sourceUrl = String(x.url || x.urlBuscadorPlacsp || defaults.url || "https://contrataciondelestado.es/wps/portal/plataforma/buscadores/licitaciones");
+
+      return {
+        id,
+        cpv: String(x.cpv || "Sin CPV"),
+        nivel,
+        nivelLabel,
+        regimen,
+        regimenLabel: x.regimenLabel || defaults.regimenLabel || "Art. 118 LCSP",
+        subtipo: x.subtipo || defaults.subtipo || "general",
+        subtipoLabel: x.subtipoLabel || defaults.subtipoLabel || "General",
+        umbralReferencia,
+        organo,
+        municipio: String(x.municipio || defaults.municipio || "Ver expediente"),
+        provincia: String(x.provincia || defaults.provincia || "España"),
+        ccaa: String(x.ccaa || defaults.ccaa || ""),
+        objeto,
+        pbl,
+        estado: String(x.estado || defaults.estado || "PUB"),
+        enPlazo: typeof x.enPlazo === "boolean" ? x.enPlazo : true,
+        fechaLimite: String(x.fechaLimite || defaults.fechaLimite || "Verificar en fuente"),
+        source: String(x.source || defaults.source || "PLACSP ATOM"),
+        urlBuscadorPlacsp: sourceUrl,
+        urlPortalAutonomico: x.urlPortalAutonomico || "https://contrataciondelestado.es/wps/portal/plataforma/buscadores/licitaciones",
+        urlBoletin: x.urlBoletin || "https://www.boe.es/diario_boe/",
+        pcap: x.pcap || defaults.pcap || { criterios: ["Según PCAP"], solvencia: "Art. 118 LCSP", garantia: "Verificar en PCAP", plazoMaxMeses: 3 },
+        ppt: x.ppt || defaults.ppt || { partidaClave: objeto, mediosExigidos: ["Verificar en PPT"], ensayos: "Verificar en PPT" },
+        demoFromExpediente: x.demoFromExpediente || { s2: {}, s3: {}, s4: { notas: "" } }
+      };
+    }
+
+    function syncSecondaryHierarchy() {
+      const hasExp = Boolean(appState.selectedExpediente);
+      const isVerified = appState.importStatus === "verified";
+
+      const secImport = $("secondaryImportDetails");
+      if (secImport) {
+        secImport.classList.toggle("secondary-locked", !hasExp);
+        if (!hasExp) secImport.open = false;
+      }
+
+      document.querySelectorAll("[data-secondary-after-import='true']").forEach((el) => {
+        el.classList.toggle("secondary-locked", !isVerified);
+        if (!isVerified && el.tagName === "DETAILS") el.open = false;
+      });
+    }
+
+    window.copySearchQuery = function(id, cpv, organo) {
+      const query = `${id} ${cpv} ${organo}`.trim();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(query).catch(() => {});
+      }
+      const kw = $("keywordFilter");
+      if (kw) {
+        kw.value = cpv;
+        appState.filters.keyword = cpv;
+        renderConvocatorias();
+      }
+      alert(`Consulta preparada: ${query}\nSe ha copiado al portapapeles (si el navegador lo permite) y filtrado por CPV ${cpv}.`);
+    };
+
     let CATALOGO_REALES = loadExpedientes();
     const appState = {
       headerMode: "neutral",
@@ -1003,7 +1112,7 @@
         status: "en_plazo",
         region: "España",
         levels: ["local", "autonomico", "estatal"],
-        classifications: ["obras_40k", "servicios_15k", "suministros_15k", "mixto_obra_40k", "mixto_serv_sum_15k"],
+        classifications: ["obras_40k", "mixto_obra_40k", "servicios_15k", "suministros_15k", "mixto_serv_sum_15k"],
         includePLACSP: true,
         ccaa: "ALL",
         province: "ALL",
@@ -1020,7 +1129,7 @@
       parsedDocs: { pcap: null, ppt: null },
       demoLoadedByScreen: { s1: false, s2: false, s3: false, s4: false },
       formData: { s2: {}, s3: {}, s4: { notas: "" } },
-      notebooks: { s1: [], s2: [], s3: [], s4: [] }
+      notebooks: loadNotebooks()
     };
 
     const $ = (id) => document.getElementById(id);
@@ -1149,7 +1258,7 @@
         </head>
         <body>
           <h1>Listado de Convocatorias · Contratos Menores (España)</h1>
-          <p>Filtros activos: PBL ≤ 40.000,00 € (sin IVA) · En plazo · PLACSP activa · Fecha: ${new Date().toLocaleString("es-ES")}</p>
+          <p>Filtros activos: Art. 118 LCSP (Obras < 40.000 € · Serv./Sum. < 15.000 € sin IVA) · Fecha: ${new Date().toLocaleString("es-ES")}</p>
           <table>
             <thead>
               <tr>
@@ -1248,6 +1357,7 @@
       if (!text) return;
       const now = new Date().toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" });
       appState.notebooks[screenId].unshift({ text, timestamp: now });
+      saveNotebooks();
       input.value = "";
       renderNotebook(screenId);
       if (screenId === "s1") {
@@ -1264,11 +1374,13 @@
 
     window.deleteNotebookNote = function(screenId, idx) {
       appState.notebooks[screenId].splice(idx, 1);
+      saveNotebooks();
       renderNotebook(screenId);
     };
 
     window.clearNotebookNotes = function(screenId) {
       appState.notebooks[screenId] = [];
+      saveNotebooks();
       renderNotebook(screenId);
     };
 
@@ -1302,8 +1414,8 @@
                 <button type="button" class="btn btn-secondary btn-sm" style="padding:2px 7px; font-size:0.72rem;" onclick="copySearchQuery('${escapeHtml(item.id)}', '${escapeHtml(item.cpv)}', '${escapeHtml(item.organo)}')">Copiar búsqueda</button>
               </div>
             </td>
-            <td>${item.municipio} (${item.provincia})</td>
-            <td>${item.objeto}</td>
+            <td>${escapeHtml(item.municipio)} (${escapeHtml(item.provincia)})</td>
+            <td>${escapeHtml(item.objeto)}</td>
             <td style="white-space:nowrap;"><strong>${formatEuro(item.pbl)}</strong></td>
             <td style="white-space:nowrap;">
               <span class="badge ${item.enPlazo === false ? "badge-pend" : "badge-ok"}">${escapeHtml(item.estado || "PUB")} · ${item.enPlazo === false ? "Fuera de plazo" : "En plazo"}</span><br>
@@ -1354,20 +1466,6 @@
       $("btnGoS2").disabled = true;
 
       updateLocksAndHeader();
-      window.copySearchQuery = function(id, cpv, organo) {
-      const query = `${id} ${cpv} ${organo}`;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(query).catch(() => {});
-      }
-      const kw = $("keywordFilter");
-      if (kw) {
-        kw.value = cpv;
-        appState.filters.keyword = cpv;
-        renderConvocatorias();
-      }
-      alert(`Consulta preparada: ${query}\nSe ha copiado al portapapeles (si el navegador lo permite) y filtrado por CPV ${cpv}.`);
-    };
-
     renderConvocatorias();
     };
 
@@ -1396,6 +1494,7 @@
         dot.classList.remove("verified");
         text.textContent = "Sin expediente importado";
       }
+      syncSecondaryHierarchy();
     }
 
     function renderDynamicS2() {
@@ -1405,7 +1504,7 @@
       const d = appState.formData.s2;
 
       const optionsHtml = pcap.criterios.map((c) =>
-        `<option value="${c}" ${d.criterioElegido === c ? "selected" : ""}>${c}</option>`
+        `<option value="${escapeHtml(c)}" ${d.criterioElegido === c ? "selected" : ""}>${escapeHtml(c)}</option>`
       ).join("");
 
       const ivaEstimado = d.ofertaEuros ? (Number(d.ofertaEuros) * 0.21) : 0;
@@ -1650,7 +1749,7 @@
         ["Órgano de contratación", `${escapeHtml(exp.organo)} (${escapeHtml(exp.municipio)}, ${escapeHtml(exp.provincia)})`, "Consulta pública trazable"],
         ["Fuente / Fecha límite", `${escapeHtml(exp.source)} · Límite: ${escapeHtml(exp.fechaLimite)}`, "Presentación obligatoria antes del vencimiento"],
         ["Enlaces de acceso", `<a class="source-link" href="${escapeHtml(exp.urlBuscadorPlacsp)}" target="_blank" rel="noopener noreferrer">Buscador PLACSP ↗</a> · <a class="source-link" href="${escapeHtml(exp.urlPortalAutonomico)}" target="_blank" rel="noopener noreferrer">Perfil / PLACSP ↗</a> · <a class="source-link" href="${escapeHtml(exp.urlBoletin)}" target="_blank" rel="noopener noreferrer">Boletín ↗</a>`, "Alternativas sin dependencia de sesión"],
-        ["Objeto de la obra", escapeHtml(exp.objeto), "Coherencia obligatoria con PCAP y PPT"],
+        ["Objeto del contrato", escapeHtml(exp.objeto), "Coherencia obligatoria con PCAP y PPT"],
         ["Carpeta única de trabajo", `${escapeHtml(appState.targetFolder || "Pendiente")} ${appState.folderConfirmed ? "(Confirmada)" : "(Sin confirmar)"}`, "Alternativa local: 1 carpeta confirmada sin duplicados"],
         ["PBL máximo (sin IVA)", `<strong>${formatEuro(exp.pbl)}</strong>`, "Techo legal: 0 € – 100% del PBL (sin IVA)"],
         ["Oferta económica / IVA 21% / Total", base !== null ? `Base: <strong>${formatEuro(base)}</strong> · IVA: ${formatEuro(iva)} · Total: <strong>${formatEuro(total)}</strong>` : "Pendiente", `Margen sugerido: 0% – 12% de baja sobre PBL (máx. ${formatEuro(exp.pbl)})`],
@@ -1711,7 +1810,8 @@
 
     document.querySelectorAll(".class-filter").forEach((cb) => {
       cb.addEventListener("change", () => {
-        appState.filters.classifications = Array.from(document.querySelectorAll(".class-filter:checked")).map((i) => i.value);
+        appState.filters.classifications = Array.from(document.querySelectorAll(".class-filter:checked"))
+          .flatMap((i) => i.value.split(",").map((s) => s.trim()).filter(Boolean));
         renderConvocatorias();
       });
     });
@@ -1979,10 +2079,29 @@
         alert("Selecciona primero un expediente en la interfaz de búsqueda de la Pantalla 1.");
         return;
       }
+      const cleanNotebooks = Object.fromEntries(
+        ["s1", "s2", "s3", "s4"].map((k) => [
+          k,
+          (appState.notebooks[k] || []).filter((n) => !n.inheritedFrom)
+        ])
+      );
       const payload = {
+        schemaVersion: "1.0",
         moduleFrom: "modulo_1",
         moduleTo: "modulo_2",
         exportedAt: new Date().toISOString(),
+        status: {
+          importStatus: appState.importStatus,
+          verified: appState.importStatus === "verified",
+          folderConfirmed: Boolean(appState.folderConfirmed),
+          enPlazo: exp.enPlazo !== false,
+          estado: exp.estado || "PUB"
+        },
+        alerts: [
+          ...(exp.enPlazo === false ? ["Expediente fuera de plazo según último registro."] : []),
+          ...(!appState.folderConfirmed ? ["Carpeta única de trabajo sin confirmar."] : []),
+          ...(appState.importStatus !== "verified" ? ["Documentación del expediente pendiente de verificación."] : [])
+        ],
         clasificacionMenor: {
           regimen: exp.regimen || "obras_40k",
           regimenLabel: exp.regimenLabel || "Art. 118 LCSP",
@@ -1999,6 +2118,7 @@
           organo: exp.organo,
           provincia: exp.provincia,
           municipio: exp.municipio,
+          ccaa: exp.ccaa || "",
           objeto: exp.objeto,
           pbl: exp.pbl,
           fechaLimite: exp.fechaLimite,
@@ -2014,7 +2134,7 @@
         pcap: appState.parsedDocs.pcap || exp.pcap,
         ppt: appState.parsedDocs.ppt || exp.ppt,
         formData: appState.formData,
-        notebooks: appState.notebooks
+        notebooks: cleanNotebooks
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -2071,7 +2191,7 @@
         mixto_otro: "Otro contrato mixto"
       };
       const umbralRef = (regimenVal === "obras_40k" || regimenVal === "mixto_obra_40k") ? 40000 : 15000;
-      const item = {
+      const item = normalizeExpediente({
         id,
         cpv: $("newExpCpv").value.trim() || "Sin CPV",
         nivel,
@@ -2086,12 +2206,11 @@
         provincia,
         objeto,
         pbl: pblNum,
-        fechaLimite: "Verificar en fuente",
+        estado: "PUB",
         enPlazo: true,
+        fechaLimite: "Verificar en fuente",
+        url: url || "https://contrataciondelestado.es/wps/portal/plataforma/buscadores/licitaciones",
         source: url || "Alta manual / Fuente oficial",
-        urlBuscadorPlacsp: url || "https://contrataciondelestado.es/wps/portal/plataforma/buscadores/licitaciones",
-        urlPortalAutonomico: "https://contrataciondelestado.es/wps/portal/plataforma/buscadores/licitaciones",
-        urlBoletin: "https://www.boe.es/diario_boe/",
         pcap: {
           criterios: ["Según PCAP / Pliego del expediente"],
           solvencia: "Art. 118 LCSP (contrato menor)",
@@ -2102,11 +2221,9 @@
           partidaClave: objeto,
           mediosExigidos: ["Verificar en PPT / memoria"],
           ensayos: "Verificar en PPT"
-        },
-        demoFromExpediente: { s2: {}, s3: {}, s4: { notas: "" } }
-      };
-      CATALOGO_REALES.unshift(item);
-      saveExpedientes(CATALOGO_REALES);
+        }
+      });
+      upsertExpedientesCatalogo([item]);
       renderConvocatorias();
       selectExpediente(id);
       $("newExpId").value = "";
@@ -2125,36 +2242,14 @@
       const reader = new FileReader();
       reader.onload = () => {
         const raw = String(reader.result || "").trim();
-        let added = 0;
+        const importados = [];
         try {
           if (file.name.toLowerCase().endsWith(".json")) {
             const arr = JSON.parse(raw);
             if (Array.isArray(arr)) {
               arr.forEach((x) => {
                 if (x && x.id && x.organo) {
-                  CATALOGO_REALES.unshift({
-                    id: String(x.id),
-                    cpv: String(x.cpv || "Sin CPV"),
-                    nivel: x.nivel || "autonomico",
-                    nivelLabel: x.nivelLabel || "Autonómico",
-                    regimenLabel: x.regimenLabel || "LCSP vigente",
-                    organo: String(x.organo),
-                    municipio: String(x.municipio || "Pendiente"),
-                    provincia: String(x.provincia || "España"),
-                    objeto: String(x.objeto || "Obra"),
-                    pbl: Number(x.pbl) || 0,
-                    estado: String(x.estado || "PUB"),
-                    enPlazo: typeof x.enPlazo === "boolean" ? x.enPlazo : true,
-                    fechaLimite: String(x.fechaLimite || "Verificar en fuente"),
-                    source: String(x.source || "Importado JSON"),
-                    urlBuscadorPlacsp: String(x.url || "https://contrataciondelestado.es/wps/portal/plataforma/buscadores/licitaciones"),
-                    urlPortalAutonomico: "https://contrataciondelestado.es/wps/portal/plataforma/buscadores/licitaciones",
-                    urlBoletin: "https://www.boe.es/diario_boe/",
-                    pcap: x.pcap || { criterios: ["Según PCAP"], solvencia: "Verificar", garantia: "Verificar", plazoMaxMeses: 3 },
-                    ppt: x.ppt || { partidaClave: String(x.objeto || ""), mediosExigidos: ["Verificar en PPT"], ensayos: "Verificar" },
-                    demoFromExpediente: { s2: {}, s3: {}, s4: { notas: "" } }
-                  });
-                  added++;
+                  importados.push(normalizeExpediente(x, { nivel: "autonomico", nivelLabel: "Autonómico", source: "Importado JSON" }));
                 }
               });
             }
@@ -2169,27 +2264,15 @@
                 const objeto = (cols[2] || organo).trim();
                 const pbl = Number((cols[3] || "0").replace(/[^0-9.,]/g, "").replace(",", ".")) || 0;
                 if (id && organo) {
-                  CATALOGO_REALES.unshift({
+                  importados.push(normalizeExpediente({
                     id,
-                    cpv: (cols[4] || "Sin CPV").trim(),
-                    nivel: "autonomico",
-                    nivelLabel: "Autonómico",
-                    regimenLabel: "LCSP vigente",
                     organo,
-                    municipio: "Pendiente",
-                    provincia: "España",
                     objeto,
                     pbl,
-                    fechaLimite: "Verificar en fuente",
-                    source: "Importado CSV",
-                    urlBuscadorPlacsp: "https://contrataciondelestado.es/wps/portal/plataforma/buscadores/licitaciones",
-                    urlPortalAutonomico: "https://contrataciondelestado.es/wps/portal/plataforma/buscadores/licitaciones",
-                    urlBoletin: "https://www.boe.es/diario_boe/",
-                    pcap: { criterios: ["Según PCAP"], solvencia: "Verificar", garantia: "Verificar", plazoMaxMeses: 3 },
-                    ppt: { partidaClave: objeto, mediosExigidos: ["Verificar en PPT"], ensayos: "Verificar" },
-                    demoFromExpediente: { s2: {}, s3: {}, s4: { notas: "" } }
-                  });
-                  added++;
+                    cpv: (cols[4] || "Sin CPV").trim(),
+                    ccaa: (cols[5] || "").trim(),
+                    provincia: (cols[6] || "España").trim()
+                  }, { nivel: "autonomico", nivelLabel: "Autonómico", source: "Importado CSV" }));
                 }
               }
             });
@@ -2198,9 +2281,9 @@
           alert("No se pudo interpretar el archivo: " + err.message);
           return;
         }
-        saveExpedientes(CATALOGO_REALES);
+        upsertExpedientesCatalogo(importados);
         renderConvocatorias();
-        alert(`Importadas ${added} convocatorias.`);
+        alert(`Importadas ${importados.length} convocatorias (sin duplicados).`);
       };
       reader.readAsText(file, "utf-8");
     });
@@ -2225,40 +2308,12 @@
           if (!res.ok) throw new Error("HTTP " + res.status);
           const arr = await res.json();
           if (!Array.isArray(arr)) throw new Error("Formato JSON no válido");
-          let added = 0;
-          arr.forEach((x) => {
-            if (x && x.id && x.organo) {
-              CATALOGO_REALES.unshift({
-                id: String(x.id),
-                cpv: String(x.cpv || "Sin CPV"),
-                nivel: x.nivel || "estatal",
-                nivelLabel: x.nivelLabel || "España (PLACSP)",
-                regimen: x.regimen || "obras_40k",
-                regimenLabel: x.regimenLabel || "Art. 118 LCSP",
-                umbralReferencia: Number(x.umbralReferencia) || 40000,
-                organo: String(x.organo),
-                municipio: String(x.municipio || "Ver expediente"),
-                provincia: String(x.provincia || "España"),
-                ccaa: String(x.ccaa || ""),
-                objeto: String(x.objeto || ""),
-                pbl: Number(x.pbl) || 0,
-                estado: String(x.estado || "PUB"),
-                enPlazo: typeof x.enPlazo === "boolean" ? x.enPlazo : true,
-                fechaLimite: String(x.fechaLimite || "Verificar en fuente"),
-                source: String(x.source || "PLACSP ATOM"),
-                urlBuscadorPlacsp: String(x.url || "https://contrataciondelestado.es/wps/portal/plataforma/buscadores/licitaciones"),
-                urlPortalAutonomico: "https://contrataciondelestado.es/wps/portal/plataforma/buscadores/licitaciones",
-                urlBoletin: "https://www.boe.es/diario_boe/",
-                pcap: x.pcap || { criterios: ["Según PCAP"], solvencia: "Art. 118 LCSP", garantia: "Verificar en PCAP", plazoMaxMeses: 3 },
-                ppt: x.ppt || { partidaClave: String(x.objeto || ""), mediosExigidos: ["Verificar en PPT"], ensayos: "Verificar en PPT" },
-                demoFromExpediente: { s2: {}, s3: {}, s4: { notas: "" } }
-              });
-              added++;
-            }
-          });
-          saveExpedientes(CATALOGO_REALES);
+          const normalizados = arr
+            .filter((x) => x && x.id && x.organo)
+            .map((x) => normalizeExpediente(x, { nivelLabel: "España (PLACSP)", source: "PLACSP ATOM" }));
+          upsertExpedientesCatalogo(normalizados);
           renderConvocatorias();
-          alert(`Cargados ${added} expedientes desde expedientes_espana.json.`);
+          alert(`Sincronizados ${normalizados.length} expedientes desde expedientes_espana.json (sin duplicados).`);
         } catch (err) {
           alert("No se pudo leer expedientes_espana.json automáticamente (" + err.message + "). Usa 'Importar JSON/CSV' para cargarlo desde disco.");
         }
