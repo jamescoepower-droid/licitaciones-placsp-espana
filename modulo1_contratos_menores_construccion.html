@@ -1441,6 +1441,13 @@
       ["s1", "s2", "s3", "s4"].forEach(renderNotebook);
     }
 
+    function syncLevelCheckboxesFromState() {
+      const active = new Set(appState.filters.levels || []);
+      document.querySelectorAll(".level-filter").forEach((cb) => {
+        cb.checked = active.has(cb.value);
+      });
+    }
+
     function renderConvocatorias() {
       const tbody = $("convocatoriasBody");
       const filtered = getFilteredConvocatorias();
@@ -2060,6 +2067,7 @@
             .filter((x) => x && x.id && x.organo)
             .map((x) => normalizeExpediente(x, { source: "PLACSP ATOM (PUB)" }));
           upsertExpedientesCatalogo(normalizados, true);
+          syncLevelCheckboxesFromState();
           renderConvocatorias();
           alert(`Sincronizados ${normalizados.length} expedientes desde expedientes_espana.json.`);
         } catch (err) {
@@ -2067,6 +2075,7 @@
         }
       });
     }
+    syncLevelCheckboxesFromState();
     renderConvocatorias();
     updateLocksAndHeader();
     renderAllNotebooks();
