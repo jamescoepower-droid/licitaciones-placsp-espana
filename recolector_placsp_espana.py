@@ -5,7 +5,7 @@ Lee feeds públicos ATOM (PLACSP), sigue paginación (rel="next"), filtra:
   - Convocatorias anunciadas / publicadas (ContractFolderStatusCode == "PUB")
   - En plazo de presentación de ofertas (fecha límite >= hoy en UTC/CET)
   - Contratos menores (art. 118 LCSP) del sector construcción (arts. 13, 16, 17, 18)
-Extrae CCAA y provincia (por códigos NUTS / SubentityCode / texto de ubicación).
+Extrae CCAA, provincia y nivel administrativo (estatal / autonomico / local / no_especificado).
 Salida: expedientes_espana.json compatible con el Módulo 1.
 """
 
@@ -31,7 +31,6 @@ NS = {
     "cbc-place": "urn:dgpe:names:draft:codice:schema:xsd:CommonPlaceExtensionComponents-2",
 }
 
-# Mapeo NUTS2 / NUTS3 España -> (CCAA, Provincia)
 NUTS_MAP = {
     "ES61": ("Andalucía", "Andalucía"),
     "ES611": ("Andalucía", "Almería"),
@@ -140,13 +139,58 @@ def clasificar_lcsp(cpv: str, importe: float, titulo: str):
     return None, None, None
 
 
+def extraer_organo(entry) -> str:
+    """Extrae el nombre real del órgano de contratación del XML; si no existe, devuelve 'No especificado'."""
+    rutas = (
+        ".//cac:LocatedContractingParty/cac:Party/cac:PartyName/cbc:Name",
+        ".//cac:ContractingParty/cac:Party/cac:PartyName/cbc:Name",
+        ".//cac:Party/cac:PartyName/cbc:Name",
+    )
+    for ruta in rutas:
+        el = entry.find(ruta, NS)
+        if el is not None and el.text and el.text.strip():
+            return el.text.strip()
+    return "No especificado"
+
+
+def inferir_nivel_administrativo(organo: str, ccaa: str, municipio: str) -> tuple[str, str]:
+    """Determina el ámbito administrativo real sin forzar 'estatal' por venir de PLACSP."""
+    texto = f"{organo} {ccaa} {municipio}".lower()
+
+    if any(k in texto for k in (
+        "ayuntamiento", "diputación", "diputacion", "cabildo", "consell",
+        "mancomunidad", "concell", "ajuntament", "udala", "municipal", "local"
+    )):
+        return "local", "Local"
+
+    if any(k in texto for k in (
+        "generalitat", "xunta", "govern", "junta de ", "gobierno de ",
+        "comunidad de madrid", "principado de asturias", "región de murcia",
+        "region de murcia", "servicio salud", "consejería", "consejeria",
+        "autonómico", "autonomico"
+    )):
+        return "autonomico", "Autonómico"
+
+    if any(k in texto for k in (
+        "ministerio", "dirección general", "direccion general", "subdirección",
+        "adif", "renfe", "aena", "enaire", "seguridad social", "defensa",
+        "interior", "hacienda", "estado", "delegación del gobierno", "delegacion del gobierno"
+    )):
+        return "estatal", "Estatal"
+
+    return "no_especificado", "Sin clasificar"
+
+
 def extraer_territorio(entry):
     """Intenta resolver (ccaa, provincia, municipio) desde NUTS/CountrySubentity/CityName."""
     ccaa = ""
     provincia = "España"
     municipio = "Ver expediente"
 
-    for el in entry.findall(".//cac:RealizedLocation/cac:Address/cbc:CountrySubentityCode", NS) +               entry.findall(".//cac:LocatedContractingParty/cac:Party/cac:PostalAddress/cbc:CountrySubentityCode", NS):
+    for el in (
+        entry.findall(".//cac:RealizedLocation/cac:Address/cbc:CountrySubentityCode", NS)
+        + entry.findall(".//cac:LocatedContractingParty/cac:Party/cac:PostalAddress/cbc:CountrySubentityCode", NS)
+    ):
         code = (el.text or "").strip().upper()
         if code in NUTS_MAP:
             ccaa, provincia = NUTS_MAP[code]
@@ -178,7 +222,6 @@ def parse_fecha_limite(entry):
 
     date_str = end_date_el.text.strip()
     time_str = (end_time_el.text or "23:59:59").strip() if end_time_el is not None else "23:59:59"
-    # Normalizar zona horaria si viene en ISO
     m = re.match(r"^(\d{4}-\d{2}-\d{2})", date_str)
     if not m:
         return date_str, False
@@ -216,12 +259,10 @@ def recolectar(max_pages: int = 3, max_items_per_page: int = 200, solo_en_plazo:
                 continue
             vistas.add(exp_id)
 
-            # 1. Estado de convocatoria anunciada / publicada (PUB)
             status_code = (entry.findtext(".//cbc-place:ContractFolderStatusCode", "", NS) or "").strip().upper()
             if status_code and status_code != "PUB":
                 continue
 
-            # 2. Fecha límite y vigencia en plazo
             fecha_limite, en_plazo = parse_fecha_limite(entry)
             if solo_en_plazo and not en_plazo:
                 continue
@@ -245,24 +286,22 @@ def recolectar(max_pages: int = 3, max_items_per_page: int = 200, solo_en_plazo:
                 except ValueError:
                     importe = 0.0
 
-            organo = "Órgano de contratación (ver PLACSP)"
-            party_el = entry.find(".//cac:LocatedContractingParty/cac:Party/cac:PartyName/cbc:Name", NS)
-            if party_el is not None and party_el.text:
-                organo = party_el.text.strip()
+            organo = extraer_organo(entry)
 
             regimen, regimen_label, umbral = clasificar_lcsp(cpv, importe, f"{titulo} {resumen}")
             if not regimen:
                 continue
 
             ccaa, provincia, municipio = extraer_territorio(entry)
+            nivel, nivel_label = inferir_nivel_administrativo(organo, ccaa, municipio)
 
             resultados.append({
                 "id": exp_id,
                 "estado": status_code or "PUB",
                 "enPlazo": en_plazo,
                 "cpv": cpv or "Sin CPV",
-                "nivel": "estatal",
-                "nivelLabel": "España (PLACSP)",
+                "nivel": nivel,
+                "nivelLabel": nivel_label,
                 "regimen": regimen,
                 "regimenLabel": regimen_label,
                 "umbralReferencia": umbral,
