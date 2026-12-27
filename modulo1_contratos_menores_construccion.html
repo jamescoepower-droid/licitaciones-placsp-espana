@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Modulo 1 · Contratos Menores · Sector Construcción (Obras, Instalaciones, Servicios y Suministros)</title>
+  <title>Módulo 1 · Contratos Menores · Sector Construcción (Obras, Instalaciones, Servicios y Suministros)</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -41,7 +41,7 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
     }
     .header-inner {
-      max-width: 1200px;
+      max-width: 1400px;
       margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
@@ -82,7 +82,7 @@
     }
 
     .container {
-      max-width: 1200px;
+      max-width: 1400px;
       margin: 22px auto 48px;
       padding: 0 20px;
     }
@@ -313,7 +313,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.87rem;
+      font-size: 0.86rem;
     }
     th, td {
       padding: 10px 10px;
@@ -326,6 +326,13 @@
       font-weight: 700;
       color: var(--text);
       white-space: nowrap;
+    }
+    th.sortable {
+      cursor: pointer;
+      user-select: none;
+    }
+    th.sortable:hover {
+      background: #e8f1f7;
     }
     tr.selected-row { background: var(--primary-soft); }
 
@@ -340,8 +347,10 @@
     .badge-local { background: #e0f2fe; color: #075985; }
     .badge-autonomico { background: #dcfce7; color: #166534; }
     .badge-estatal { background: #ede9fe; color: #5b21b6; }
+    .badge-no_especificado { background: #e2e8f0; color: #334155; }
     .badge-ok { background: var(--success-bg); color: var(--success); }
     .badge-pend { background: var(--warning-bg); color: var(--warning); }
+    .badge-urgent { background: var(--danger-bg); color: var(--danger); }
 
     .import-methods {
       display: grid;
@@ -522,15 +531,14 @@
     <!-- PANTALLA 1 -->
     <section class="screen active" id="screen-s1">
       <div class="card">
-        
-      <div class="alert alert-info" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
-        <div>
-          <strong>Módulo 1 (Preparación y Selección):</strong> Explora convocatorias en la interfaz de búsqueda previa, recorre las 4 pantallas (Importación, PCAP, PPT y Resumen) y genera el paquete de traspaso para el <strong>Módulo 2</strong>.
+        <div class="alert alert-info" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+          <div>
+            <strong>Módulo 1 (Preparación y Selección):</strong> Explora convocatorias en la interfaz de búsqueda previa, recorre las 4 pantallas (Importación, PCAP, PPT y Resumen) y genera el paquete de traspaso para el <strong>Módulo 2</strong>.
+          </div>
+          <button type="button" class="btn btn-success btn-sm" id="btnExportMod2Handoff">
+            Exportar traspaso Módulo 2 (.json)
+          </button>
         </div>
-        <button type="button" class="btn btn-success btn-sm" id="btnExportMod2Handoff">
-          Exportar traspaso Módulo 2 (.json)
-        </button>
-      </div>
 
         <div class="card-header">
           <div>
@@ -701,13 +709,15 @@
             <thead>
               <tr>
                 <th>Expediente</th>
+                <th>Régimen / Umbral</th>
                 <th>CPV</th>
                 <th>Nivel</th>
                 <th>Órgano de contratación / Fuente</th>
                 <th>Ubicación</th>
                 <th>Objeto (Construcción)</th>
-                <th>PBL (sin IVA)</th>
-                <th>Estado / Fecha límite</th>
+                <th class="sortable" id="sortPbl" title="Ordenar por PBL">PBL (sin IVA) ↕</th>
+                <th class="sortable" id="sortDeadline" title="Ordenar por fecha límite">Estado / Fecha límite ↕</th>
+                <th>Enlace</th>
                 <th>Acción</th>
               </tr>
             </thead>
@@ -975,7 +985,7 @@
   </main>
 
   <script>
-        const EXPEDIENTES_INICIALES = [];
+    const EXPEDIENTES_INICIALES = [];
     const STORAGE_KEY_EXP = "mod1_expedientes_reales_v1";
 
     function loadExpedientes() {
@@ -1019,13 +1029,15 @@
       } catch (e) {}
     }
 
-    function upsertExpedientesCatalogo(nuevosItems) {
+    function upsertExpedientesCatalogo(nuevosItems, replaceAtomFeed = false) {
       const mapa = new Map();
       for (const item of Array.isArray(nuevosItems) ? nuevosItems : []) {
         if (item && item.id) mapa.set(String(item.id).trim(), item);
       }
       for (const item of CATALOGO_REALES) {
         const key = String(item.id).trim();
+        const isAtom = String(item.source || "").toUpperCase().includes("PLACSP ATOM");
+        if (replaceAtomFeed && isAtom) continue;
         if (!mapa.has(key)) mapa.set(key, item);
       }
       CATALOGO_REALES = Array.from(mapa.values());
@@ -1040,9 +1052,9 @@
       const regimen = x.regimen || defaults.regimen || (pbl > 15000 ? "obras_40k" : "servicios_15k");
       const umbralReferencia = Number(x.umbralReferencia) || defaults.umbralReferencia ||
         ((regimen === "obras_40k" || regimen === "mixto_obra_40k") ? 40000 : 15000);
-      const nivel = x.nivel || defaults.nivel || "estatal";
+      const nivel = x.nivel || defaults.nivel || "no_especificado";
       const nivelLabel = x.nivelLabel || defaults.nivelLabel ||
-        (nivel === "local" ? "Local" : (nivel === "autonomico" ? "Autonómico" : "Estatal (PLACSP)"));
+        (nivel === "local" ? "Local" : (nivel === "autonomico" ? "Autonómico" : (nivel === "estatal" ? "Estatal" : "Sin clasificar")));
       const sourceUrl = String(x.url || x.urlBuscadorPlacsp || defaults.url || "https://contrataciondelestado.es/wps/portal/plataforma/buscadores/licitaciones");
 
       return {
@@ -1072,6 +1084,23 @@
         ppt: x.ppt || defaults.ppt || { partidaClave: objeto, mediosExigidos: ["Verificar en PPT"], ensayos: "Verificar en PPT" },
         demoFromExpediente: x.demoFromExpediente || { s2: {}, s3: {}, s4: { notas: "" } }
       };
+    }
+
+    function parseDeadlineDate(str) {
+      const m = String(str || "").match(/(\d{4}-\d{2}-\d{2})/);
+      if (!m) return null;
+      const d = new Date(`${m[1]}T23:59:59`);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function getUrgencyBadge(fechaLimite, enPlazo) {
+      if (enPlazo === false) return `<span class="badge badge-pend">Fuera de plazo</span>`;
+      const dt = parseDeadlineDate(fechaLimite);
+      if (!dt) return `<span class="badge badge-ok">PUB · En plazo</span>`;
+      const days = Math.ceil((dt.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+      if (days <= 3) return `<span class="badge badge-urgent">Urgente (${days}d)</span>`;
+      if (days <= 10) return `<span class="badge badge-pend">Próximo (${days}d)</span>`;
+      return `<span class="badge badge-ok">En plazo (${days}d)</span>`;
     }
 
     function syncSecondaryHierarchy() {
@@ -1107,11 +1136,12 @@
     let CATALOGO_REALES = loadExpedientes();
     const appState = {
       headerMode: "neutral",
+      sort: { field: null, dir: 1 },
       filters: {
         maxPbl: 40000,
         status: "en_plazo",
         region: "España",
-        levels: ["local", "autonomico", "estatal"],
+        levels: ["local", "autonomico", "estatal", "no_especificado"],
         classifications: ["obras_40k", "mixto_obra_40k", "servicios_15k", "suministros_15k", "mixto_serv_sum_15k"],
         includePLACSP: true,
         ccaa: "ALL",
@@ -1204,7 +1234,7 @@
     function getFilteredConvocatorias() {
       const { levels, classifications, ccaa, province, keyword } = appState.filters;
       const q = keyword.trim().toLowerCase();
-      return CATALOGO_REALES.filter((item) => {
+      const list = CATALOGO_REALES.filter((item) => {
         if (levels.length && !levels.includes(item.nivel)) return false;
         const cls = item.regimen || "obras_40k";
         if (classifications && classifications.length && !classifications.includes(cls)) return false;
@@ -1217,21 +1247,43 @@
         if (q && !`${item.id} ${item.cpv || ""} ${item.objeto || ""} ${item.organo || ""} ${item.municipio || ""} ${item.provincia || ""} ${item.ccaa || ""} ${item.regimenLabel || ""} ${item.subtipoLabel || ""}`.toLowerCase().includes(q)) return false;
         return true;
       });
+
+      if (appState.sort.field === "pbl") {
+        list.sort((a, b) => ((Number(a.pbl) || 0) - (Number(b.pbl) || 0)) * appState.sort.dir);
+      } else if (appState.sort.field === "deadline") {
+        list.sort((a, b) => {
+          const da = parseDeadlineDate(a.fechaLimite)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+          const db = parseDeadlineDate(b.fechaLimite)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+          return (da - db) * appState.sort.dir;
+        });
+      }
+      return list;
     }
 
-    // Descargar listado filtrado en PDF (vista limpia de impresión/Guardar como PDF)
+    $("sortPbl").addEventListener("click", () => {
+      appState.sort.dir = appState.sort.field === "pbl" ? -appState.sort.dir : 1;
+      appState.sort.field = "pbl";
+      renderConvocatorias();
+    });
+    $("sortDeadline").addEventListener("click", () => {
+      appState.sort.dir = appState.sort.field === "deadline" ? -appState.sort.dir : 1;
+      appState.sort.field = "deadline";
+      renderConvocatorias();
+    });
+
     $("btnExportListPdf").addEventListener("click", () => {
       const items = getFilteredConvocatorias();
       const rows = items.map((item) => `
         <tr>
           <td><strong>${escapeHtml(item.id)}</strong></td>
+          <td>${escapeHtml(item.regimenLabel)}</td>
           <td>${escapeHtml(item.cpv)}</td>
           <td>${escapeHtml(item.nivelLabel)}</td>
           <td><strong>${escapeHtml(item.organo)}</strong><br><small>${escapeHtml(item.source)}</small></td>
           <td>${escapeHtml(item.municipio)} (${escapeHtml(item.provincia)})</td>
           <td>${escapeHtml(item.objeto)}</td>
           <td style="white-space:nowrap;">${formatEuro(item.pbl)}</td>
-          <td style="white-space:nowrap;"><strong>${escapeHtml(item.estado || "PUB")}</strong> (${item.enPlazo === false ? "Fuera de plazo" : "En plazo"})<br>${escapeHtml(item.fechaLimite || "Verificar en fuente")}</td>
+          <td style="white-space:nowrap;"><strong>${escapeHtml(item.estado || "PUB")}</strong><br>${escapeHtml(item.fechaLimite || "Verificar en fuente")}</td>
         </tr>
       `).join("");
 
@@ -1263,6 +1315,7 @@
             <thead>
               <tr>
                 <th>Expediente</th>
+                <th>Régimen</th>
                 <th>CPV</th>
                 <th>Nivel</th>
                 <th>Órgano / Fuente</th>
@@ -1272,7 +1325,7 @@
                 <th>Estado / Fecha límite</th>
               </tr>
             </thead>
-            <tbody>${rows || '<tr><td colspan="8">Sin resultados con los filtros actuales.</td></tr>'}</tbody>
+            <tbody>${rows || '<tr><td colspan="9">Sin resultados con los filtros actuales.</td></tr>'}</tbody>
           </table>
           <div class="footer">Usa "Guardar como PDF" en el cuadro de impresión del navegador.</div>
           <script>window.onload = function() { window.print(); };<\/script>
@@ -1393,22 +1446,26 @@
       const filtered = getFilteredConvocatorias();
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="empty-state">No hay convocatorias cargadas todavía. Añade o importa un expediente real arriba (o abre PLACSP / Junta de Andalucía).</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11" class="empty-state">No hay convocatorias cargadas todavía. Pulsa <strong>Cargar expedientes_espana.json</strong> o añade/importa un expediente real arriba.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = filtered.map((item) => {
         const isSel = appState.selectedExpediente && appState.selectedExpediente.id === item.id;
+        const badgeClass = `badge-${item.nivel || "no_especificado"}`;
         return `
           <tr class="${isSel ? "selected-row" : ""}">
             <td style="white-space:nowrap;"><strong>${escapeHtml(item.id)}</strong></td>
+            <td>
+              <span class="badge badge-ok">${escapeHtml(item.regimenLabel || "Art. 118 LCSP")}</span><br>
+              <small style="color:#5b6777;">Tope: ${formatEuro(item.umbralReferencia || 40000)}</small>
+            </td>
             <td style="white-space:nowrap;"><code>${escapeHtml(item.cpv)}</code></td>
-            <td><span class="badge badge-${item.nivel}">${item.nivelLabel}</span></td>
+            <td><span class="badge ${badgeClass}">${escapeHtml(item.nivelLabel)}</span></td>
             <td>
               <strong>${escapeHtml(item.organo)}</strong><br>
               <small style="color:#5b6777">${escapeHtml(item.source)}</small><br>
               <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; align-items:center;">
-                <a class="source-link" href="${escapeHtml(item.urlBuscadorPlacsp)}" target="_blank" rel="noopener noreferrer">Buscador PLACSP ↗</a>
                 <a class="source-link" href="${escapeHtml(item.urlPortalAutonomico)}" target="_blank" rel="noopener noreferrer">Perfil / PLACSP ↗</a>
                 <a class="source-link" href="${escapeHtml(item.urlBoletin)}" target="_blank" rel="noopener noreferrer">Boletín ↗</a>
                 <button type="button" class="btn btn-secondary btn-sm" style="padding:2px 7px; font-size:0.72rem;" onclick="copySearchQuery('${escapeHtml(item.id)}', '${escapeHtml(item.cpv)}', '${escapeHtml(item.organo)}')">Copiar búsqueda</button>
@@ -1418,8 +1475,11 @@
             <td>${escapeHtml(item.objeto)}</td>
             <td style="white-space:nowrap;"><strong>${formatEuro(item.pbl)}</strong></td>
             <td style="white-space:nowrap;">
-              <span class="badge ${item.enPlazo === false ? "badge-pend" : "badge-ok"}">${escapeHtml(item.estado || "PUB")} · ${item.enPlazo === false ? "Fuera de plazo" : "En plazo"}</span><br>
+              ${getUrgencyBadge(item.fechaLimite, item.enPlazo)}<br>
               <small style="color:#5b6777;">${escapeHtml(item.fechaLimite || "Verificar en fuente")}</small>
+            </td>
+            <td style="white-space:nowrap;">
+              <a class="source-link" href="${escapeHtml(item.urlBuscadorPlacsp)}" target="_blank" rel="noopener noreferrer">Abrir ↗</a>
             </td>
             <td>
               <button type="button" class="btn btn-sm ${isSel ? "btn-success" : "btn-primary"}" onclick="selectExpediente('${item.id}')">
@@ -1466,7 +1526,7 @@
       $("btnGoS2").disabled = true;
 
       updateLocksAndHeader();
-    renderConvocatorias();
+      renderConvocatorias();
     };
 
     function updateLocksAndHeader() {
@@ -1514,7 +1574,6 @@
         <div class="alert alert-info">
           <strong>Exposición de requisitos PCAP · Expediente:</strong> ${escapeHtml(exp.id)} · ${escapeHtml(exp.organo)} (${escapeHtml(exp.municipio)}, ${escapeHtml(exp.provincia)}) · Fuente: ${escapeHtml(exp.source)}.
         </div>
-
         <div class="table-wrap" style="margin-bottom:16px;">
           <table>
             <tbody>
@@ -1528,7 +1587,6 @@
             </tbody>
           </table>
         </div>
-
         <details style="border:1px solid var(--border); border-radius:8px; padding:12px 14px; background:var(--surface-alt); margin-bottom:12px;">
           <summary style="cursor:pointer; font-weight:700; color:#0b2d45;">
             Borrador opcional de simulación / cumplimentación del licitador (no requerido para revisar requisitos)
@@ -1559,14 +1617,11 @@
               <input type="text" id="s2Subcontrata" value="${d.subcontratacion || ""}" placeholder="Indica si hay subcontratación o medios externos" />
             </div>
           </div>
-
           <div class="field-group">
             <label for="s2Clausulas">Observaciones sobre cláusulas administrativas y revisión jurídica</label>
             <textarea id="s2Clausulas" placeholder="Anota salvedades, revisión de penalidades, facturación o condiciones especiales de ejecución...">${d.clausulasObs || ""}</textarea>
           </div>
-
           <div id="s2CoherenciaAlert" style="margin-bottom:10px;"></div>
-
           <div class="alert alert-warning" style="font-size:0.84rem; margin-bottom:0;">
             <strong>Cálculo orientativo (IVA 21%):</strong> Base: ${d.ofertaEuros ? formatEuro(Number(d.ofertaEuros)) : "—"} ·
             IVA: ${d.ofertaEuros ? formatEuro(ivaEstimado) : "—"} ·
@@ -1579,19 +1634,11 @@
         const avisos = [];
         const ofertaNum = Number($("s2Oferta").value);
         const plazoNum = Number($("s2Plazo").value);
-        if ($("s2Oferta").value && (isNaN(ofertaNum) || ofertaNum <= 0)) {
-          avisos.push("La oferta económica debe ser mayor que 0 €.");
-        } else if ($("s2Oferta").value && ofertaNum > exp.pbl) {
-          avisos.push(`La oferta (${formatEuro(ofertaNum)}) supera el PBL máximo del PCAP (${formatEuro(exp.pbl)}).`);
-        }
-        if ($("s2Plazo").value && (isNaN(plazoNum) || plazoNum <= 0)) {
-          avisos.push("El plazo ofertado debe ser mayor que 0 meses.");
-        } else if ($("s2Plazo").value && plazoNum > pcap.plazoMaxMeses) {
-          avisos.push(`El plazo ofertado (${plazoNum} meses) supera el máximo del PCAP (${pcap.plazoMaxMeses} meses).`);
-        }
-        if (!$("s2Declaracion").value.trim()) {
-          avisos.push("Pendiente de consignar la declaración responsable exigida en el PCAP.");
-        }
+        if ($("s2Oferta").value && (isNaN(ofertaNum) || ofertaNum <= 0)) avisos.push("La oferta económica debe ser mayor que 0 €.");
+        else if ($("s2Oferta").value && ofertaNum > exp.pbl) avisos.push(`La oferta (${formatEuro(ofertaNum)}) supera el PBL máximo del PCAP (${formatEuro(exp.pbl)}).`);
+        if ($("s2Plazo").value && (isNaN(plazoNum) || plazoNum <= 0)) avisos.push("El plazo ofertado debe ser mayor que 0 meses.");
+        else if ($("s2Plazo").value && plazoNum > pcap.plazoMaxMeses) avisos.push(`El plazo ofertado (${plazoNum} meses) supera el máximo del PCAP (${pcap.plazoMaxMeses} meses).`);
+        if (!$("s2Declaracion").value.trim()) avisos.push("Pendiente de consignar la declaración responsable exigida en el PCAP.");
         $("s2CoherenciaAlert").innerHTML = avisos.length
           ? `<div class="alert alert-warning" style="margin:0;"><strong>Avisos de coherencia PCAP:</strong> ${avisos.map(escapeHtml).join(" · ")}</div>`
           : `<div class="alert alert-success" style="margin:0;"><strong>Coherencia PCAP verificada:</strong> Borrador alineado con PBL, plazo máximo (${pcap.plazoMaxMeses} meses), solvencia y garantías.</div>`;
@@ -1626,7 +1673,6 @@
         <div class="alert alert-info">
           <strong>Expediente importado (PPT):</strong> ${escapeHtml(exp.id)} · ${escapeHtml(exp.organo)} (${escapeHtml(exp.municipio)}, ${escapeHtml(exp.provincia)}) · Fuente: ${escapeHtml(exp.source)}.
         </div>
-
         <div class="table-wrap" style="margin-bottom:16px;">
           <table>
             <tbody>
@@ -1639,44 +1685,25 @@
             </tbody>
           </table>
         </div>
-
         <details style="border:1px solid var(--border); border-radius:8px; padding:12px 14px; background:var(--surface-alt); margin-bottom:12px;">
           <summary style="cursor:pointer; font-weight:700; color:#0b2d45;">
             Borrador opcional de adecuación técnica del licitador (no requerido para revisar requisitos PPT)
           </summary>
           <div class="field-group" style="margin-top:12px;">
             <label for="s3Plan">Plan de ejecución adaptado al PPT (fases, accesos y afecciones)</label>
-            <textarea id="s3Plan" placeholder="Describe fases, accesos, señalización y continuidad del servicio conforme al PPT...">${escapeHtml(d.planEjecucion || "")}</textarea>
+            <textarea id="s3Plan">${escapeHtml(d.planEjecucion || "")}</textarea>
           </div>
           <div class="grid-2">
-            <div class="field-group">
-              <label for="s3Responsable">Responsable técnico adscrito a la obra</label>
-              <input type="text" id="s3Responsable" value="${escapeHtml(d.responsableObra || "")}" placeholder="Perfil técnico asignado a la obra" />
-            </div>
-            <div class="field-group">
-              <label for="s3Maquinaria">Maquinaria, equipos y medios auxiliares</label>
-              <input type="text" id="s3Maquinaria" value="${escapeHtml(d.maquinariaMedios || "")}" placeholder="Ej.: equipos propios o alquilados comprometidos" />
-            </div>
-            <div class="field-group">
-              <label for="s3Ensayos">Compromiso de control y ensayos (${escapeHtml(ppt.ensayos)})</label>
-              <input type="text" id="s3Ensayos" value="${escapeHtml(d.cumplimientoEnsayos || "")}" placeholder="Indica si se incluye sin coste adicional" />
-            </div>
-            <div class="field-group">
-              <label for="s3Rcd">Gestión de residuos (RCD) y trazabilidad</label>
-              <input type="text" id="s3Rcd" value="${escapeHtml(d.gestionRcd || "")}" placeholder="Ej.: Retirada a gestor autorizado con albaranes" />
-            </div>
-            <div class="field-group">
-              <label for="s3Seguridad">Seguridad y salud / Prevención en obra</label>
-              <input type="text" id="s3Seguridad" value="${escapeHtml(d.seguridadSalud || "")}" placeholder="Ej.: Recurso preventivo, EPIs, vallado y señalización" />
-            </div>
-            <div class="field-group">
-              <label for="s3Visita">Visita a obra / condicionantes del entorno</label>
-              <input type="text" id="s3Visita" value="${escapeHtml(d.visitaCondicionantes || "")}" placeholder="Ej.: Comprobación in situ realizada / horarios permitidos" />
-            </div>
+            <div class="field-group"><label for="s3Responsable">Responsable técnico adscrito a la obra</label><input type="text" id="s3Responsable" value="${escapeHtml(d.responsableObra || "")}" /></div>
+            <div class="field-group"><label for="s3Maquinaria">Maquinaria, equipos y medios auxiliares</label><input type="text" id="s3Maquinaria" value="${escapeHtml(d.maquinariaMedios || "")}" /></div>
+            <div class="field-group"><label for="s3Ensayos">Compromiso de control y ensayos (${escapeHtml(ppt.ensayos)})</label><input type="text" id="s3Ensayos" value="${escapeHtml(d.cumplimientoEnsayos || "")}" /></div>
+            <div class="field-group"><label for="s3Rcd">Gestión de residuos (RCD) y trazabilidad</label><input type="text" id="s3Rcd" value="${escapeHtml(d.gestionRcd || "")}" /></div>
+            <div class="field-group"><label for="s3Seguridad">Seguridad y salud / Prevención en obra</label><input type="text" id="s3Seguridad" value="${escapeHtml(d.seguridadSalud || "")}" /></div>
+            <div class="field-group"><label for="s3Visita">Visita a obra / condicionantes del entorno</label><input type="text" id="s3Visita" value="${escapeHtml(d.visitaCondicionantes || "")}" /></div>
           </div>
           <div class="field-group">
             <label for="s3ObservacionesTec">Observaciones técnicas adicionales y desviaciones del PPT</label>
-            <textarea id="s3ObservacionesTec" placeholder="Anota dudas técnicas, compatibilidad de materiales, suministros o plazos de entrega...">${escapeHtml(d.observacionesTec || "")}</textarea>
+            <textarea id="s3ObservacionesTec">${escapeHtml(d.observacionesTec || "")}</textarea>
           </div>
           <div id="s3CoherenciaAlert" style="margin-bottom:0;"></div>
         </details>
@@ -1719,67 +1746,36 @@
       const s3 = appState.formData.s3 || {};
       const pcap = appState.parsedDocs.pcap || exp.pcap;
       const ppt = appState.parsedDocs.ppt || exp.ppt;
-
       const base = s2.ofertaEuros ? Number(s2.ofertaEuros) : null;
       const iva = base !== null ? base * 0.21 : null;
       const total = base !== null ? base * 1.21 : null;
 
-      // Estimación orientativa (no oficial) de rango de puntuación según márgenes opcionales
-      let scoreMin = 55;
-      let scoreMax = 75;
-      if (base !== null && base > 0 && base <= exp.pbl) {
-        const bajaPct = ((exp.pbl - base) / exp.pbl) * 100;
-        const bonusBaja = Math.min(20, Math.round(bajaPct * 1.8));
-        scoreMin += bonusBaja;
-        scoreMax += Math.min(22, bonusBaja + 4);
-      }
-      const plazoNum = Number(s2.plazoMeses);
-      if (s2.plazoMeses && !isNaN(plazoNum) && plazoNum > 0 && plazoNum <= pcap.plazoMaxMeses) {
-        const reduccion = (pcap.plazoMaxMeses - plazoNum) / pcap.plazoMaxMeses;
-        const bonusPlazo = Math.round(reduccion * 6);
-        scoreMin += bonusPlazo;
-        scoreMax += bonusPlazo;
-      }
-      const tecCompleta = [s3.planEjecucion, s3.responsableObra, s3.cumplimientoEnsayos, s3.gestionRcd].filter((v) => v && v.trim()).length;
-      scoreMin = Math.min(95, scoreMin + tecCompleta);
-      scoreMax = Math.min(99, scoreMax + tecCompleta);
-
       const rows = [
-        ["Expediente / CPV / Nivel", `<strong>${escapeHtml(exp.id)}</strong> · <code>${escapeHtml(exp.cpv)}</code> · ${escapeHtml(exp.nivelLabel)}`, "Sin margen opcional (dato fijo del expediente)"],
+        ["Expediente / Régimen / CPV / Nivel", `<strong>${escapeHtml(exp.id)}</strong> · ${escapeHtml(exp.regimenLabel)} · <code>${escapeHtml(exp.cpv)}</code> · ${escapeHtml(exp.nivelLabel)}`, "Dato fijo del expediente"],
         ["Órgano de contratación", `${escapeHtml(exp.organo)} (${escapeHtml(exp.municipio)}, ${escapeHtml(exp.provincia)})`, "Consulta pública trazable"],
         ["Fuente / Fecha límite", `${escapeHtml(exp.source)} · Límite: ${escapeHtml(exp.fechaLimite)}`, "Presentación obligatoria antes del vencimiento"],
-        ["Enlaces de acceso", `<a class="source-link" href="${escapeHtml(exp.urlBuscadorPlacsp)}" target="_blank" rel="noopener noreferrer">Buscador PLACSP ↗</a> · <a class="source-link" href="${escapeHtml(exp.urlPortalAutonomico)}" target="_blank" rel="noopener noreferrer">Perfil / PLACSP ↗</a> · <a class="source-link" href="${escapeHtml(exp.urlBoletin)}" target="_blank" rel="noopener noreferrer">Boletín ↗</a>`, "Alternativas sin dependencia de sesión"],
+        ["Enlace directo", `<a class="source-link" href="${escapeHtml(exp.urlBuscadorPlacsp)}" target="_blank" rel="noopener noreferrer">Abrir expediente ↗</a>`, "Acceso externo"],
         ["Objeto del contrato", escapeHtml(exp.objeto), "Coherencia obligatoria con PCAP y PPT"],
-        ["Carpeta única de trabajo", `${escapeHtml(appState.targetFolder || "Pendiente")} ${appState.folderConfirmed ? "(Confirmada)" : "(Sin confirmar)"}`, "Alternativa local: 1 carpeta confirmada sin duplicados"],
-        ["PBL máximo (sin IVA)", `<strong>${formatEuro(exp.pbl)}</strong>`, "Techo legal: 0 € – 100% del PBL (sin IVA)"],
-        ["Oferta económica / IVA 21% / Total", base !== null ? `Base: <strong>${formatEuro(base)}</strong> · IVA: ${formatEuro(iva)} · Total: <strong>${formatEuro(total)}</strong>` : "Pendiente", `Margen sugerido: 0% – 12% de baja sobre PBL (máx. ${formatEuro(exp.pbl)})`],
-        ["Criterio y plazo (PCAP)", `${escapeHtml(s2.criterioElegido || "Pendiente")} · Ofertado: <strong>${escapeHtml(s2.plazoMeses || "-")}</strong> meses (máx. ${escapeHtml(String(pcap.plazoMaxMeses))})`, `Margen plazo: 0% – 25% de reducción (≤ ${pcap.plazoMaxMeses} meses)`],
-        ["Solvencia y garantías (PCAP)", `${escapeHtml(pcap.solvencia)} · ${escapeHtml(pcap.garantia)}`, "Cumplimiento binario (conforme / no conforme)"],
-        ["Declaración responsable", escapeHtml(s2.declaraResponsable || "Pendiente"), "Requisito habilitante (sin margen de negociación)"],
-        ["Garantías / Subcontratación", `${escapeHtml(s2.garantiaConformidad || "Pendiente")} · ${escapeHtml(s2.subcontratacion || "Pendiente")}`, "Opcional: declarar límites de subcontratación"],
-        ["Observaciones cláusulas PCAP", escapeHtml(s2.clausulasObs || "Sin observaciones"), "Revisión jurídica previa a firma"],
-        ["Unidad clave y ensayos (PPT)", `${escapeHtml(ppt.partidaClave)} · ${escapeHtml(ppt.ensayos)}`, "Inclusión de ensayos sin coste adicional"],
-        ["Medios exigidos (PPT)", escapeHtml(ppt.mediosExigidos.join(" · ")), "Adscripción verificable de equipos y perfiles"],
-        ["Plan de ejecución (PPT)", escapeHtml(s3.planEjecucion || "Pendiente"), "Fases, accesos y continuidad acordes al PPT"],
-        ["Responsable / Maquinaria", `${escapeHtml(s3.responsableObra || "Pendiente")} · ${escapeHtml(s3.maquinariaMedios || "Pendiente")}`, "Disponibilidad propia o subcontratada trazable"],
-        ["RCD / Seguridad y salud", `${escapeHtml(s3.gestionRcd || "Pendiente")} · ${escapeHtml(s3.seguridadSalud || "Pendiente")}`, "Gestor autorizado + prevención en obra"],
-        ["Visita / Observaciones PPT", `${escapeHtml(s3.visitaCondicionantes || "Pendiente")} · ${escapeHtml(s3.observacionesTec || "Sin desviaciones")}`, "Anotar desviaciones o consultas al órgano"]
+        ["Carpeta única de trabajo", `${escapeHtml(appState.targetFolder || "Pendiente")} ${appState.folderConfirmed ? "(Confirmada)" : "(Sin confirmar)"}`, "1 carpeta confirmada sin duplicados"],
+        ["PBL máximo (sin IVA)", `<strong>${formatEuro(exp.pbl)}</strong>`, "Techo legal del contrato menor"],
+        ["Oferta económica / IVA 21% / Total", base !== null ? `Base: <strong>${formatEuro(base)}</strong> · IVA: ${formatEuro(iva)} · Total: <strong>${formatEuro(total)}</strong>` : "Pendiente", `Máx. ${formatEuro(exp.pbl)}`],
+        ["Criterio y plazo (PCAP)", `${escapeHtml(s2.criterioElegido || "Pendiente")} · Ofertado: <strong>${escapeHtml(s2.plazoMeses || "-")}</strong> meses (máx. ${escapeHtml(String(pcap.plazoMaxMeses))})`, "Revisión PCAP"],
+        ["Solvencia y garantías (PCAP)", `${escapeHtml(pcap.solvencia)} · ${escapeHtml(pcap.garantia)}`, "Cumplimiento binario"],
+        ["Unidad clave y ensayos (PPT)", `${escapeHtml(ppt.partidaClave)} · ${escapeHtml(ppt.ensayos)}`, "Control técnico"],
+        ["Medios exigidos (PPT)", escapeHtml(ppt.mediosExigidos.join(" · ")), "Adscripción verificable"]
       ];
 
       $("s4SummaryContent").innerHTML = `
         <div class="alert alert-info">
-          <strong>Informe exclusivo del expediente seleccionado:</strong> ${escapeHtml(exp.id)} · ${escapeHtml(exp.organo)} (${escapeHtml(exp.municipio)}, ${escapeHtml(exp.provincia)}).<br>
-          <strong>Rango aproximado de puntuación estimada (no oficial):</strong> <strong>${scoreMin} – ${scoreMax} / 100 pts</strong> ·
-          <em>Simulación orientativa interna; no sustituye los criterios ni ponderaciones oficiales del PCAP.</em>
+          <strong>Informe exclusivo del expediente seleccionado:</strong> ${escapeHtml(exp.id)} · ${escapeHtml(exp.organo)} (${escapeHtml(exp.municipio)}, ${escapeHtml(exp.provincia)}).
         </div>
-
         <div class="table-wrap" style="margin-bottom:14px;">
           <table>
             <thead>
               <tr>
                 <th style="width:240px;">Característica del expediente</th>
                 <th>Valor / Estado actual</th>
-                <th style="width:270px;">Simulación opcional / orientativa</th>
+                <th style="width:240px;">Referencia / Control</th>
               </tr>
             </thead>
             <tbody>
@@ -1801,12 +1797,8 @@
       if (screenId === "s4") { syncNotesFromS1ToS2(); syncNotesFromS2ToS3(); syncNotesFromS3ToS4(); renderS4Summary(); }
     }
 
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => switchScreen(btn.dataset.screen));
-    });
-    document.querySelectorAll("[data-nav]").forEach((btn) => {
-      btn.addEventListener("click", () => switchScreen(btn.dataset.nav));
-    });
+    document.querySelectorAll(".tab-btn").forEach((btn) => btn.addEventListener("click", () => switchScreen(btn.dataset.screen)));
+    document.querySelectorAll("[data-nav]").forEach((btn) => btn.addEventListener("click", () => switchScreen(btn.dataset.nav)));
 
     document.querySelectorAll(".class-filter").forEach((cb) => {
       cb.addEventListener("change", () => {
@@ -1843,17 +1835,11 @@
       appState.realSourceUrl = val;
       $("btnOpenPublicUrl").disabled = !/^https?:\/\//i.test(val);
     });
-
     $("btnOpenPublicUrl").addEventListener("click", () => {
       const val = appState.realSourceUrl.trim();
-      if (/^https?:\/\//i.test(val)) {
-        window.open(val, "_blank", "noopener,noreferrer");
-      }
+      if (/^https?:\/\//i.test(val)) window.open(val, "_blank", "noopener,noreferrer");
     });
-
-    $("csvCodeInput").addEventListener("input", (e) => {
-      appState.csvCode = e.target.value.trim();
-    });
+    $("csvCodeInput").addEventListener("input", (e) => { appState.csvCode = e.target.value.trim(); });
 
     $("publicDocFile").addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
@@ -1871,7 +1857,7 @@
     $("btnSavePublicExtract").addEventListener("click", () => {
       appState.publicExtractText = $("publicExtractTextarea").value.trim();
       $("importFeedback").innerHTML = appState.publicExtractText
-        ? `<div class="alert alert-success">Extracto público guardado (${appState.publicExtractText.length} caracteres). Se incluirá en la ficha descargada y en el resumen TXT.</div>`
+        ? `<div class="alert alert-success">Extracto público guardado (${appState.publicExtractText.length} caracteres).</div>`
         : `<div class="alert alert-warning">No hay texto en el extracto público para guardar.</div>`;
     });
 
@@ -1882,7 +1868,6 @@
         $("importFeedback").innerHTML = `<div class="alert alert-danger">Debes indicar una carpeta de trabajo destino antes de importar el expediente.</div>`;
         return;
       }
-
       const exp = appState.selectedExpediente;
       appState.targetFolder = folder;
       appState.realSourceUrl = $("realSourceUrlInput").value.trim();
@@ -1891,31 +1876,17 @@
       appState.importStatus = "verified";
       appState.parsedDocs = { pcap: exp.pcap, ppt: exp.ppt };
 
-      // Descarga real de un archivo de trabajo del expediente para que el usuario lo guarde en su carpeta / Drive
       const paquete = [
         `EXPEDIENTE IMPORTADO: ${exp.id}`,
+        `Régimen: ${exp.regimenLabel} (Tope: ${formatEuro(exp.umbralReferencia || 40000)})`,
         `Órgano: ${exp.organo}`,
         `Fuente: ${exp.source}`,
-        `URL pública real indicada: ${appState.realSourceUrl || "(no indicada)"}`,
-        `CSV / Referencia: ${appState.csvCode || "(no indicado)"}`,
+        `URL: ${exp.urlBuscadorPlacsp}`,
         `Ubicación: ${exp.municipio} (${exp.provincia})`,
         `Objeto: ${exp.objeto}`,
         `PBL (sin IVA): ${formatEuro(exp.pbl)}`,
-        `Carpeta de trabajo indicada: ${folder}`,
-        "",
-        "RESUMEN PCAP:",
-        `- Criterios: ${exp.pcap.criterios.join(" | ")}`,
-        `- Solvencia: ${exp.pcap.solvencia}`,
-        `- Garantía: ${exp.pcap.garantia}`,
-        `- Plazo máximo: ${exp.pcap.plazoMaxMeses} meses`,
-        "",
-        "RESUMEN PPT:",
-        `- Unidad clave: ${exp.ppt.partidaClave}`,
-        `- Medios exigidos: ${exp.ppt.mediosExigidos.join(" | ")}`,
-        `- Ensayos: ${exp.ppt.ensayos}`,
-        "",
-        "EXTRACTO PÚBLICO DEL EXPEDIENTE:",
-        appState.publicExtractText || "(sin extracto pegado o cargado)"
+        `Fecha límite: ${exp.fechaLimite}`,
+        `Carpeta de trabajo indicada: ${folder}`
       ].join("\n");
       const blob = new Blob([paquete], { type: "text/plain;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -1927,12 +1898,7 @@
 
       $("importBadge").className = "badge badge-ok";
       $("importBadge").textContent = "Importado y verificado";
-      $("importFeedback").innerHTML = `
-        <div class="alert alert-success">
-          <strong>Importación completada:</strong> Se ha descargado <code>Expediente_${exp.id}.txt</code> para que lo subas o guardes en
-          <code>${escapeHtml(folder)}</code>. Las pantallas 2, 3 y 4 ya están habilitadas.
-        </div>
-      `;
+      $("importFeedback").innerHTML = `<div class="alert alert-success"><strong>Importación completada:</strong> Se ha descargado <code>Expediente_${exp.id}.txt</code>.</div>`;
       $("btnSelectFolderConfirm").disabled = false;
       $("btnGoS2").disabled = false;
 
@@ -1945,7 +1911,6 @@
       renderS4Summary();
     });
 
-    // Confirmación única de carpeta (evita duplicados)
     $("btnSelectFolderConfirm").addEventListener("click", () => {
       if (appState.importStatus !== "verified" || appState.folderConfirmed) return;
       appState.folderConfirmed = true;
@@ -1953,12 +1918,6 @@
       $("btnSelectFolderConfirm").disabled = true;
       $("btnSelectFolderConfirm").textContent = "Carpeta única confirmada";
       $("btnChangeFolder").style.display = "inline-flex";
-      $("importFeedback").innerHTML = `
-        <div class="alert alert-info">
-          <strong>Carpeta única de trabajo fijada:</strong> ${escapeHtml(appState.targetFolder)}.
-          No se permiten carpetas duplicadas para este expediente.
-        </div>
-      `;
     });
 
     $("btnChangeFolder").addEventListener("click", () => {
@@ -1967,53 +1926,17 @@
       $("btnSelectFolderConfirm").disabled = false;
       $("btnSelectFolderConfirm").textContent = "Confirmar carpeta única de trabajo";
       $("btnChangeFolder").style.display = "none";
-      $("importFeedback").innerHTML = `<div class="alert alert-warning">Edición habilitada: indica la nueva carpeta única y vuelve a confirmar.</div>`;
     });
 
     $("btnGoS2").addEventListener("click", () => switchScreen("s2"));
-
-    $("btnDemoS1").addEventListener("click", () => {
-      if (appState.importStatus !== "verified") return;
-      appState.demoLoadedByScreen.s1 = true;
-      $("importFeedback").innerHTML += `<div class="alert alert-info">Demo parcial aplicada en Pantalla 1 utilizando metadatos del expediente importado (${appState.selectedExpediente.id}).</div>`;
-    });
-
-    $("btnDemoS2").addEventListener("click", () => {
-      if (appState.importStatus !== "verified") return;
-      appState.formData.s2 = { ...appState.selectedExpediente.demoFromExpediente.s2 };
-      appState.demoLoadedByScreen.s2 = true;
-      renderDynamicS2();
-    });
-
-    $("btnDemoS3").addEventListener("click", () => {
-      if (appState.importStatus !== "verified") return;
-      appState.formData.s3 = { ...appState.selectedExpediente.demoFromExpediente.s3 };
-      appState.demoLoadedByScreen.s3 = true;
-      renderDynamicS3();
-    });
-
-    $("btnDemoS4").addEventListener("click", () => {
-      if (appState.importStatus !== "verified") return;
-      const notas = appState.selectedExpediente.demoFromExpediente.s4.notas;
-      appState.formData.s4.notas = notas;
-      appState.demoLoadedByScreen.s4 = true;
-      $("s4Notes").value = notas;
-      renderS4Summary();
-    });
-
-    $("s4Notes").addEventListener("input", (e) => {
-      appState.formData.s4.notas = e.target.value;
-    });
+    $("s4Notes").addEventListener("input", (e) => { appState.formData.s4.notas = e.target.value; });
 
     $("btnExportS4Pdf").addEventListener("click", () => {
       if (!appState.selectedExpediente || appState.importStatus !== "verified") return;
       renderS4Summary();
       const s4El = $("screen-s4");
       s4El.classList.add("print-only-s4");
-      const cleanup = () => {
-        s4El.classList.remove("print-only-s4");
-        window.removeEventListener("afterprint", cleanup);
-      };
+      const cleanup = () => { s4El.classList.remove("print-only-s4"); window.removeEventListener("afterprint", cleanup); };
       window.addEventListener("afterprint", cleanup);
       window.print();
     });
@@ -2021,47 +1944,13 @@
     $("btnExportTxt").addEventListener("click", () => {
       if (!appState.selectedExpediente) return;
       const exp = appState.selectedExpediente;
-      const formatNotes = (s) => {
-        const arr = appState.notebooks[s] || [];
-        if (!arr.length) return "  (sin notas)";
-        return arr.map((n) => `  - [${n.timestamp}] ${n.text}`).join("\n");
-      };
       const lines = [
-        "ASISTENTE DE CONTRATOS MENORES · SECTOR CONSTRUCCIÓN (ESPAÑA · ART. 118 LCSP)",
-        "---------------------------------------------------------------------",
-        `Expediente: ${exp.id} · CPV: ${exp.cpv}`,
-        `Nivel: ${exp.nivelLabel}`,
-        `Órgano: ${exp.organo}`,
-        `Fuente: ${exp.source}`,
-        `Ubicación: ${exp.municipio} (${exp.provincia})`,
+        `Expediente: ${exp.id} · Régimen: ${exp.regimenLabel} · CPV: ${exp.cpv} · Nivel: ${exp.nivelLabel}`,
+        `Órgano: ${exp.organo} · Ubicación: ${exp.municipio} (${exp.provincia})`,
         `Objeto: ${exp.objeto}`,
-        `PBL (sin IVA): ${formatEuro(exp.pbl)}`,
-        `Carpeta única de trabajo: ${appState.targetFolder}`,
-        `URL pública real: ${appState.realSourceUrl || "(no indicada)"}`,
-        `CSV / Referencia: ${appState.csvCode || "(no indicado)"}`,
-        "",
-        "PCAP:",
-        `- Criterio: ${appState.formData.s2.criterioElegido || "Pendiente"}`,
-        `- Oferta: ${appState.formData.s2.ofertaEuros || "Pendiente"} EUR`,
-        `- Plazo: ${appState.formData.s2.plazoMeses || "Pendiente"} meses`,
-        `- Declaración responsable: ${appState.formData.s2.declaraResponsable || "Pendiente"}`,
-        "",
-        "PPT:",
-        `- Plan de ejecución: ${appState.formData.s3.planEjecucion || "Pendiente"}`,
-        `- Responsable técnico: ${appState.formData.s3.responsableObra || "Pendiente"}`,
-        `- Ensayos: ${appState.formData.s3.cumplimientoEnsayos || "Pendiente"}`,
-        "",
-        `Observaciones: ${appState.formData.s4.notas || ""}`,
-        "",
-        "CUADERNO DE NOTAS POR PANTALLA:",
-        "Pantalla 1:",
-        formatNotes("s1"),
-        "Pantalla 2:",
-        formatNotes("s2"),
-        "Pantalla 3:",
-        formatNotes("s3"),
-        "Pantalla 4:",
-        formatNotes("s4")
+        `PBL (sin IVA): ${formatEuro(exp.pbl)} · Fecha límite: ${exp.fechaLimite}`,
+        `URL: ${exp.urlBuscadorPlacsp}`,
+        `Observaciones: ${appState.formData.s4.notas || ""}`
       ];
       const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -2072,69 +1961,17 @@
       URL.revokeObjectURL(url);
     });
 
-    
     $("btnExportMod2Handoff").addEventListener("click", () => {
       const exp = appState.selectedExpediente;
-      if (!exp) {
-        alert("Selecciona primero un expediente en la interfaz de búsqueda de la Pantalla 1.");
-        return;
-      }
-      const cleanNotebooks = Object.fromEntries(
-        ["s1", "s2", "s3", "s4"].map((k) => [
-          k,
-          (appState.notebooks[k] || []).filter((n) => !n.inheritedFrom)
-        ])
-      );
+      if (!exp) { alert("Selecciona primero un expediente."); return; }
       const payload = {
         schemaVersion: "1.0",
         moduleFrom: "modulo_1",
         moduleTo: "modulo_2",
         exportedAt: new Date().toISOString(),
-        status: {
-          importStatus: appState.importStatus,
-          verified: appState.importStatus === "verified",
-          folderConfirmed: Boolean(appState.folderConfirmed),
-          enPlazo: exp.enPlazo !== false,
-          estado: exp.estado || "PUB"
-        },
-        alerts: [
-          ...(exp.enPlazo === false ? ["Expediente fuera de plazo según último registro."] : []),
-          ...(!appState.folderConfirmed ? ["Carpeta única de trabajo sin confirmar."] : []),
-          ...(appState.importStatus !== "verified" ? ["Documentación del expediente pendiente de verificación."] : [])
-        ],
-        clasificacionMenor: {
-          regimen: exp.regimen || "obras_40k",
-          regimenLabel: exp.regimenLabel || "Art. 118 LCSP",
-          subtipo: exp.subtipo || "general",
-          subtipoLabel: exp.subtipoLabel || "General",
-          umbralReferencia: exp.umbralReferencia || (exp.pbl > 15000 ? 40000 : 15000),
-          calificacionOrgano: "Descriptiva (sin auditoría)"
-        },
-        expediente: {
-          id: exp.id,
-          cpv: exp.cpv,
-          nivel: exp.nivel,
-          nivelLabel: exp.nivelLabel,
-          organo: exp.organo,
-          provincia: exp.provincia,
-          municipio: exp.municipio,
-          ccaa: exp.ccaa || "",
-          objeto: exp.objeto,
-          pbl: exp.pbl,
-          fechaLimite: exp.fechaLimite,
-          source: exp.source
-        },
-        workspace: {
-          targetFolder: appState.targetFolder || "",
-          folderConfirmed: Boolean(appState.folderConfirmed),
-          realSourceUrl: appState.realSourceUrl || "",
-          csvCode: appState.csvCode || "",
-          publicExtractText: appState.publicExtractText || ""
-        },
-        pcap: appState.parsedDocs.pcap || exp.pcap,
-        ppt: appState.parsedDocs.ppt || exp.ppt,
-        formData: appState.formData,
-        notebooks: cleanNotebooks
+        expediente: exp,
+        workspace: { targetFolder: appState.targetFolder, folderConfirmed: appState.folderConfirmed },
+        formData: appState.formData
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -2145,15 +1982,11 @@
       URL.revokeObjectURL(url);
     });
 
-    
     $("btnAddRealExp").addEventListener("click", () => {
       const id = $("newExpId").value.trim();
       const organo = $("newExpOrgano").value.trim();
       const objeto = $("newExpObjeto").value.trim();
-      if (!id || !organo || !objeto) {
-        alert("Indica al menos Expediente, Órgano de contratación y Objeto de la obra.");
-        return;
-      }
+      if (!id || !organo || !objeto) { alert("Indica Expediente, Órgano y Objeto."); return; }
       const regimenVal = $("newExpRegimen").value;
       const regimenMap = {
         obras_40k: "Menor · Obras · art. 13 (< 40.000 €)",
@@ -2163,77 +1996,25 @@
         mixto_serv_sum_15k: "Menor · Mixto · art. 18 (serv./sum. < 15.000 €)"
       };
       const nivel = $("newExpNivel").value;
-      const nivelLabel = nivel === "local" ? "Local" : (nivel === "autonomico" ? "Autonómico" : "Estatal");
-      const ubic = $("newExpUbicacion").value.trim();
-      const parts = ubic.split("/").map((s) => s.trim());
-      const municipio = parts[0] || "Pendiente";
-      const provincia = parts[1] || "España";
-      const pblNum = Number($("newExpPbl").value) || 0;
-      const url = $("newExpUrl").value.trim();
-      const subtipoVal = $("newExpSubtipo").value;
-      const subtipoMap = {
-        obra_general: "Obra civil / reforma / reparación",
-        obra_instalacion: "Instalación calificada como obra",
-        proyecto: "Redacción de proyecto",
-        direccion_facultativa: "Dirección facultativa",
-        ess_ebss: "ESS / EBSS",
-        css: "Coordinación de Seguridad y Salud (CSS)",
-        mantenimiento: "Mantenimiento / Conservación / Instalación",
-        ensayos_calidad: "Control de calidad y ensayos",
-        geotecnia_topografia: "Estudios geotécnicos / topográficos",
-        certificacion_pericial: "Auditoría energética, certificaciones o informes",
-        asistencia_tecnica: "Asistencia técnica / pliegos",
-        sum_materiales: "Compra de materiales o equipamiento",
-        sum_instalacion: "Suministro con instalación",
-        sum_alquiler: "Arrendamiento de maquinaria, andamios o casetas",
-        mixto_proyecto_obra: "Proyecto + ejecución de obra",
-        mixto_sum_instalacion: "Suministro + instalación / mantenimiento",
-        mixto_otro: "Otro contrato mixto"
-      };
-      const umbralRef = (regimenVal === "obras_40k" || regimenVal === "mixto_obra_40k") ? 40000 : 15000;
+      const ubic = $("newExpUbicacion").value.trim().split("/").map((s) => s.trim());
       const item = normalizeExpediente({
         id,
         cpv: $("newExpCpv").value.trim() || "Sin CPV",
         nivel,
-        nivelLabel,
         regimen: regimenVal,
         regimenLabel: regimenMap[regimenVal] || "Art. 118 LCSP",
-        subtipo: subtipoVal,
-        subtipoLabel: subtipoMap[subtipoVal] || "General",
-        umbralReferencia: umbralRef,
+        umbralReferencia: (regimenVal === "obras_40k" || regimenVal === "mixto_obra_40k") ? 40000 : 15000,
         organo,
-        municipio,
-        provincia,
+        municipio: ubic[0] || "Pendiente",
+        provincia: ubic[1] || "España",
         objeto,
-        pbl: pblNum,
-        estado: "PUB",
-        enPlazo: true,
-        fechaLimite: "Verificar en fuente",
-        url: url || "https://contrataciondelestado.es/wps/portal/plataforma/buscadores/licitaciones",
-        source: url || "Alta manual / Fuente oficial",
-        pcap: {
-          criterios: ["Según PCAP / Pliego del expediente"],
-          solvencia: "Art. 118 LCSP (contrato menor)",
-          garantia: "Verificar en PCAP",
-          plazoMaxMeses: 3
-        },
-        ppt: {
-          partidaClave: objeto,
-          mediosExigidos: ["Verificar en PPT / memoria"],
-          ensayos: "Verificar en PPT"
-        }
+        pbl: Number($("newExpPbl").value) || 0,
+        url: $("newExpUrl").value.trim() || "https://contrataciondelestado.es/wps/portal/plataforma/buscadores/licitaciones",
+        source: "Alta manual"
       });
-      upsertExpedientesCatalogo([item]);
+      upsertExpedientesCatalogo([item], false);
       renderConvocatorias();
       selectExpediente(id);
-      $("newExpId").value = "";
-      $("newExpOrgano").value = "";
-      $("newExpObjeto").value = "";
-      $("newExpCpv").value = "";
-      $("newExpPbl").value = "";
-      $("newExpUbicacion").value = "";
-      $("newExpUrl").value = "";
-      $("newExpSubtipo").value = "obra_general";
     });
 
     $("fileImportExpList").addEventListener("change", (e) => {
@@ -2241,49 +2022,16 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
-        const raw = String(reader.result || "").trim();
-        const importados = [];
         try {
-          if (file.name.toLowerCase().endsWith(".json")) {
-            const arr = JSON.parse(raw);
-            if (Array.isArray(arr)) {
-              arr.forEach((x) => {
-                if (x && x.id && x.organo) {
-                  importados.push(normalizeExpediente(x, { nivel: "autonomico", nivelLabel: "Autonómico", source: "Importado JSON" }));
-                }
-              });
-            }
-          } else {
-            const lines = raw.split(/\r?\n/).filter(Boolean);
-            lines.forEach((line, idx) => {
-              if (idx === 0 && /expediente|id/i.test(line)) return;
-              const cols = line.split(";").length > 1 ? line.split(";") : line.split(",");
-              if (cols.length >= 2) {
-                const id = cols[0].trim();
-                const organo = cols[1].trim();
-                const objeto = (cols[2] || organo).trim();
-                const pbl = Number((cols[3] || "0").replace(/[^0-9.,]/g, "").replace(",", ".")) || 0;
-                if (id && organo) {
-                  importados.push(normalizeExpediente({
-                    id,
-                    organo,
-                    objeto,
-                    pbl,
-                    cpv: (cols[4] || "Sin CPV").trim(),
-                    ccaa: (cols[5] || "").trim(),
-                    provincia: (cols[6] || "España").trim()
-                  }, { nivel: "autonomico", nivelLabel: "Autonómico", source: "Importado CSV" }));
-                }
-              }
-            });
-          }
+          const arr = JSON.parse(String(reader.result || "[]"));
+          if (!Array.isArray(arr)) throw new Error("JSON inválido");
+          const importados = arr.filter((x) => x && x.id && x.organo).map((x) => normalizeExpediente(x));
+          upsertExpedientesCatalogo(importados, false);
+          renderConvocatorias();
+          alert(`Importadas ${importados.length} convocatorias.`);
         } catch (err) {
-          alert("No se pudo interpretar el archivo: " + err.message);
-          return;
+          alert("Error al importar: " + err.message);
         }
-        upsertExpedientesCatalogo(importados);
-        renderConvocatorias();
-        alert(`Importadas ${importados.length} convocatorias (sin duplicados).`);
       };
       reader.readAsText(file, "utf-8");
     });
@@ -2310,12 +2058,12 @@
           if (!Array.isArray(arr)) throw new Error("Formato JSON no válido");
           const normalizados = arr
             .filter((x) => x && x.id && x.organo)
-            .map((x) => normalizeExpediente(x, { nivelLabel: "España (PLACSP)", source: "PLACSP ATOM" }));
-          upsertExpedientesCatalogo(normalizados);
+            .map((x) => normalizeExpediente(x, { source: "PLACSP ATOM (PUB)" }));
+          upsertExpedientesCatalogo(normalizados, true);
           renderConvocatorias();
-          alert(`Sincronizados ${normalizados.length} expedientes desde expedientes_espana.json (sin duplicados).`);
+          alert(`Sincronizados ${normalizados.length} expedientes desde expedientes_espana.json.`);
         } catch (err) {
-          alert("No se pudo leer expedientes_espana.json automáticamente (" + err.message + "). Usa 'Importar JSON/CSV' para cargarlo desde disco.");
+          alert("No se pudo leer expedientes_espana.json automáticamente (" + err.message + ").");
         }
       });
     }
