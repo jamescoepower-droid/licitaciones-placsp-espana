@@ -1235,9 +1235,9 @@
       const { levels, classifications, ccaa, province, keyword } = appState.filters;
       const q = keyword.trim().toLowerCase();
       const list = CATALOGO_REALES.filter((item) => {
-        if (levels.length && !levels.includes(item.nivel)) return false;
+        if (!levels || !levels.includes(item.nivel)) return false;
         const cls = item.regimen || "obras_40k";
-        if (classifications && classifications.length && !classifications.includes(cls)) return false;
+        if (!classifications || !classifications.includes(cls)) return false;
         if (ccaa !== "ALL") {
           const provsCcaa = TERRITORIO_ESPANA[ccaa] || [];
           const matchCcaa = (item.ccaa && item.ccaa === ccaa) || (item.provincia && provsCcaa.includes(item.provincia));
