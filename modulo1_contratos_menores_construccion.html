@@ -768,20 +768,7 @@
         <div id="importControls" style="display:none;">
           <div class="alert alert-info" id="selectedSummary"></div>
 
-          <div class="import-methods">
-            <div class="method-card active" data-method="placsp">
-              <strong>1. PLACSP / Portal del órgano</strong>
-              <span>Descarga desde la Plataforma de Contratación del Sector Público o sede del órgano.</span>
-            </div>
-            <div class="method-card" data-method="zip">
-              <strong>2. Paquete ZIP / PDFs descargados</strong>
-              <span>Importación manual de PCAP, PPT y anexos ya descargados en local.</span>
-            </div>
-            <div class="method-card" data-method="folder">
-              <strong>3. Vinculación de carpeta local</strong>
-              <span>Asignación de una única carpeta de trabajo para el expediente.</span>
-            </div>
-          </div>
+
 
           <div class="alert alert-warning" style="font-size:0.83rem;">
             <strong>Nota técnica de navegador:</strong> Una página HTML local no tiene permiso para escribir automáticamente dentro de Google Drive.
@@ -848,12 +835,7 @@
         </div>
       </div>
 
-      <div class="demo-bar">
-        <span><strong>Carga de datos demo parcial (solo Pantalla 1):</strong> Extrae valores únicamente del expediente ya importado.</span>
-        <button type="button" class="btn btn-secondary btn-sm" id="btnDemoS1" disabled>
-          Cargar datos demo parciales (Pantalla 1)
-        </button>
-      </div>
+
 
       <div class="notebook-card" data-notebook-screen="s1">
         <div class="notebook-header">
@@ -1570,7 +1552,7 @@
         badge.textContent = isVerified ? "Habilitada" : "Bloqueada";
       });
 
-      ["btnDemoS1", "btnDemoS2", "btnDemoS3", "btnDemoS4"].forEach((btnId) => {
+      ["btnDemoS2", "btnDemoS3", "btnDemoS4"].forEach((btnId) => {
         $(btnId).disabled = !isVerified;
       });
 
@@ -1854,13 +1836,7 @@
       renderConvocatorias();
     });
 
-    document.querySelectorAll(".method-card").forEach((card) => {
-      card.addEventListener("click", () => {
-        document.querySelectorAll(".method-card").forEach((c) => c.classList.remove("active"));
-        card.classList.add("active");
-        appState.importMethod = card.dataset.method;
-      });
-    });
+
 
     $("realSourceUrlInput").addEventListener("input", (e) => {
       const val = e.target.value.trim();
