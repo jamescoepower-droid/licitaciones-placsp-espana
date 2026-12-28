@@ -303,6 +303,20 @@
     .btn-secondary:hover:not(:disabled) { background: var(--primary-soft); }
     .btn-success { background: #166534; color: #ffffff; }
     .btn-success:hover:not(:disabled) { background: #14532d; }
+    .btn-state-red { background: #b91c1c; color: #ffffff; border-color: #991b1b; }
+    .btn-state-red:hover:not(:disabled) { background: #991b1b; }
+    .btn-state-amber { background: #b45309; color: #ffffff; border-color: #92400e; }
+    .btn-state-amber:hover:not(:disabled) { background: #92400e; }
+    .btn-state-green { background: #15803d; color: #ffffff; border-color: #166534; }
+    .btn-state-green:hover:not(:disabled) { background: #166534; }
+    .verify-panel {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 12px;
+      margin-bottom: 12px;
+    }
     .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
     .btn:disabled {
       opacity: 0.5;
@@ -778,48 +792,77 @@
           <div class="grid-2">
             <div class="field-group">
               <label for="targetFolderInput">Carpeta de trabajo destino (única)</label>
-              <input type="text" id="targetFolderInput" placeholder="Ej.: https://drive.google.com/drive/folders/... o ruta local" />
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="text" id="targetFolderInput" placeholder="Selecciona carpeta o indica ruta/enlace" style="flex:1 1 220px;" />
+                <button type="button" class="btn btn-secondary btn-sm" id="btnPickFolder">Elegir carpeta</button>
+                <input type="file" id="folderFallbackInput" webkitdirectory directory multiple style="display:none;" />
+              </div>
             </div>
             <div class="field-group">
-              <label for="realSourceUrlInput">URL pública real del expediente / pliego (opcional)</label>
-              <input type="text" id="realSourceUrlInput" placeholder="Ej.: enlace de sede electrónica, Drive o boletín" />
+              <label for="realSourceUrlInput">URL pública real del expediente / pliego</label>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="text" id="realSourceUrlInput" placeholder="https://..." style="flex:1 1 220px;" />
+                <button type="button" class="btn btn-secondary btn-sm" id="btnOpenPublicUrl" disabled>Abrir URL ↗</button>
+              </div>
             </div>
           </div>
 
-          <div class="grid-2">
-            <div class="field-group">
-              <label for="csvCodeInput">CSV / Referencia de verificación del documento (opcional)</label>
-              <input type="text" id="csvCodeInput" placeholder="Ej.: 17EF C383 C883 DB97 A1E3" />
+          <div id="folderDocsPanel" class="verify-panel" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+              <strong>Documentación de la carpeta seleccionada</strong>
+              <span class="badge badge-pend" id="folderDocsCount">0 archivos leídos</span>
             </div>
-            <div class="field-group" style="justify-content: flex-end;">
-              <button type="button" class="btn btn-primary" id="btnImportar">
-                Ejecutar importación y descargar ficha del expediente
-              </button>
+            <p class="card-desc" style="margin:0 0 8px;">Selecciona los documentos del expediente (PCAP, PPT, anexos, .txt, .html, .json, .csv o .pdf). Los archivos de texto/JSON/HTML se leen como borrador revisable al ejecutar la descarga/lectura.</p>
+            <input type="file" id="folderDocsInput" multiple accept=".txt,.html,.htm,.json,.csv,.pdf,.zip" />
+            <div id="folderDocsList" style="margin-top:8px; font-size:0.82rem; color:var(--text-muted);"></div>
+          </div>
+
+          <div class="verify-panel">
+            <label class="level-check" style="margin-bottom:8px; display:inline-flex;">
+              <input type="checkbox" id="verifyCodeRequiredToggle" />
+              El expediente aporta código de verificación / cotejo (CSV, CVE, Cód. Validación…)
+            </label>
+            <div id="verifyCodeFieldWrap" style="display:none;">
+              <div class="field-group" style="margin-bottom:4px;">
+                <label for="csvCodeInput">Código de verificación / cotejo (CSV, CVE, Cód. Validación, huella…)</label>
+                <input type="text" id="csvCodeInput" placeholder="Ej.: 45CYACCTJDFNCQFTDW9Y2LRNK o 17EF C383 C883 DB97 A1E3" />
+              </div>
+              <small id="verifyCodeHint" style="color:var(--text-muted);">Registro orientativo: el navegador no valida criptográficamente el código contra la sede del órgano.</small>
             </div>
           </div>
 
-          <details id="secondaryImportDetails" class="secondary-panel secondary-locked" style="margin-top:12px; margin-bottom:12px;">
-            <summary>Opcional · Acceso y lectura de contenido público del expediente (.txt, .html, .json o extracto)</summary>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+            <button type="button" class="btn btn-state-red" id="btnImportar">
+              1. Ejecutar descarga / lectura
+            </button>
+            <button type="button" class="btn btn-state-red" id="btnVerifyAcreditar" disabled>
+              2. Verificar / Acreditar
+            </button>
+          </div>
+
+          <details id="secondaryImportDetails" class="secondary-panel secondary-locked" style="margin-top:10px; margin-bottom:12px;">
+            <summary>Opcional · Extracto público adicional para contraste manual (.txt, .html, .json o texto)</summary>
             <div style="margin-top:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-              <p class="card-desc" style="margin:0;">Carga un archivo público descargado o pega el extracto del anuncio/PCAP para consultarlo y guardarlo en el paquete.</p>
-              <button type="button" class="btn btn-secondary btn-sm" id="btnOpenPublicUrl" disabled>Abrir URL real ↗</button>
+              <p class="card-desc" style="margin:0;">Pega o carga un extracto público para comprobar si menciona el expediente o palabras clave del objeto.</p>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnSavePublicExtract">Guardar extracto</button>
             </div>
-            <div class="grid-2">
-              <div class="field-group" style="margin-bottom:8px;">
-                <label for="publicDocFile">Cargar extracto público local (.txt, .html, .json)</label>
-                <input type="file" id="publicDocFile" accept=".txt,.html,.htm,.json,.csv" />
-              </div>
-              <div class="field-group" style="justify-content:flex-end; margin-bottom:8px;">
-                <button type="button" class="btn btn-secondary btn-sm" id="btnSavePublicExtract">Guardar extracto en expediente</button>
-              </div>
+            <div class="field-group" style="margin-bottom:8px;">
+              <input type="file" id="publicDocFile" accept=".txt,.html,.htm,.json,.csv" />
             </div>
             <div class="field-group" style="margin-bottom:0;">
-              <label for="publicExtractTextarea">Contenido público del expediente (extracto / cláusulas / anuncio)</label>
-              <textarea id="publicExtractTextarea" placeholder="Pega aquí el texto público del anuncio, boletín oficial o cláusulas del PCAP/PPT..."></textarea>
+              <textarea id="publicExtractTextarea" placeholder="Pega aquí el extracto del anuncio, boletín o cláusulas..."></textarea>
             </div>
           </details>
 
           <div id="importFeedback"></div>
+
+          <div class="verify-panel" id="manualConfirmBox" style="display:none;">
+            <label class="level-check" style="margin-bottom:8px; display:inline-flex;">
+              <input type="checkbox" id="manualConfirmCheckbox" />
+              Confirmo bajo mi revisión que la carpeta, los documentos y la URL corresponden al expediente seleccionado.
+            </label>
+            <div id="contrastSummaryText" style="font-size:0.83rem; color:var(--text-muted);"></div>
+          </div>
 
           <div style="margin-top: 10px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
             <button type="button" class="btn btn-secondary" id="btnSelectFolderConfirm" disabled>
@@ -1538,6 +1581,20 @@
       $("btnSelectFolderConfirm").textContent = "Confirmar carpeta única de trabajo";
       $("btnChangeFolder").style.display = "none";
       $("btnGoS2").disabled = true;
+      appState.downloadDone = false;
+      appState.folderFilesMeta = [];
+      appState.folderExtractedText = "";
+      appState.codeRequired = false;
+      if ($("folderDocsPanel")) $("folderDocsPanel").style.display = "none";
+      if ($("folderDocsList")) $("folderDocsList").innerHTML = "";
+      if ($("folderDocsCount")) $("folderDocsCount").textContent = "0 archivos leídos";
+      if ($("verifyCodeRequiredToggle")) $("verifyCodeRequiredToggle").checked = false;
+      if ($("verifyCodeFieldWrap")) $("verifyCodeFieldWrap").style.display = "none";
+      if ($("manualConfirmBox")) $("manualConfirmBox").style.display = "none";
+      if ($("manualConfirmCheckbox")) $("manualConfirmCheckbox").checked = false;
+      if ($("btnVerifyAcreditar")) $("btnVerifyAcreditar").disabled = true;
+      setBtnTrafficLight("btnImportar", "red");
+      setBtnTrafficLight("btnVerifyAcreditar", "red");
 
       updateLocksAndHeader();
       renderConvocatorias();
@@ -1838,6 +1895,128 @@
 
 
 
+    appState.folderFilesMeta = [];
+    appState.folderExtractedText = "";
+    appState.downloadDone = false;
+    appState.codeRequired = false;
+
+    function setBtnTrafficLight(btnId, state) {
+      const btn = $(btnId);
+      if (!btn) return;
+      btn.classList.remove("btn-state-red", "btn-state-amber", "btn-state-green");
+      if (state === "green") btn.classList.add("btn-state-green");
+      else if (state === "amber") btn.classList.add("btn-state-amber");
+      else btn.classList.add("btn-state-red");
+    }
+
+    function detectCodeInText(txt) {
+      const m = String(txt || "").match(/(?:CSV|CVE|C[óo]d\.?\s*Validaci[óo]n|C[óo]digo\s+de\s+verificaci[óo]n|Huella)[:\s#-]*([A-Z0-9\s-]{8,40})/i);
+      return m ? m[1].trim() : "";
+    }
+
+    function syncCodeFieldVisibility(autoText = "") {
+      const detected = detectCodeInText(autoText);
+      if (detected && !$("csvCodeInput").value.trim()) {
+        appState.codeRequired = true;
+        $("verifyCodeRequiredToggle").checked = true;
+        $("csvCodeInput").value = detected;
+        appState.csvCode = detected;
+      }
+      const req = $("verifyCodeRequiredToggle").checked;
+      appState.codeRequired = req;
+      $("verifyCodeFieldWrap").style.display = req ? "block" : "none";
+      updateGoS2State();
+    }
+
+    function updateGoS2State() {
+      const verifiedGreen = appState.importStatus === "verified";
+      const codeOk = !appState.codeRequired || Boolean($("csvCodeInput").value.trim());
+      $("btnGoS2").disabled = !(verifiedGreen && codeOk);
+    }
+
+    function openFolderDocsPanel(folderName) {
+      $("folderDocsPanel").style.display = "block";
+      if (folderName && !$("targetFolderInput").value.trim()) {
+        $("targetFolderInput").value = folderName;
+      }
+    }
+
+    async function handleFolderDocFiles(fileList) {
+      const files = Array.from(fileList || []);
+      appState.folderFilesMeta = files.map((f) => ({ name: f.name, size: f.size, type: f.type || "archivo" }));
+      $("folderDocsCount").textContent = `${files.length} ${files.length === 1 ? "archivo" : "archivos"}`;
+      $("folderDocsList").innerHTML = files.length
+        ? files.map((f) => `• <strong>${escapeHtml(f.name)}</strong> (${Math.max(1, Math.round(f.size / 1024))} KB)`).join("<br>")
+        : "No se seleccionaron archivos.";
+
+      let combinedText = "";
+      for (const f of files.slice(0, 8)) {
+        if (/\.(txt|html?|json|csv)$/i.test(f.name)) {
+          try {
+            combinedText += "\n" + (await f.text()).slice(0, 8000);
+          } catch (e) {}
+        }
+      }
+      appState.folderExtractedText = combinedText.trim();
+      syncCodeFieldVisibility(appState.folderExtractedText + "\n" + ($("publicExtractTextarea").value || ""));
+    }
+
+    $("btnPickFolder").addEventListener("click", async () => {
+      if (window.showDirectoryPicker) {
+        try {
+          const dirHandle = await window.showDirectoryPicker();
+          $("targetFolderInput").value = dirHandle.name;
+          appState.targetFolder = dirHandle.name;
+          const names = [];
+          let textSample = "";
+          for await (const [name, handle] of dirHandle.entries()) {
+            if (handle.kind === "file") {
+              const file = await handle.getFile();
+              names.push({ name: file.name, size: file.size, type: file.type || "archivo" });
+              if (/\.(txt|html?|json|csv)$/i.test(file.name) && textSample.length < 16000) {
+                textSample += "\n" + (await file.text()).slice(0, 6000);
+              }
+            }
+          }
+          appState.folderFilesMeta = names;
+          appState.folderExtractedText = textSample.trim();
+          $("folderDocsPanel").style.display = "block";
+          $("folderDocsCount").textContent = `${names.length} ${names.length === 1 ? "archivo" : "archivos"}`;
+          $("folderDocsList").innerHTML = names.length
+            ? names.map((n) => `• <strong>${escapeHtml(n.name)}</strong> (${Math.max(1, Math.round(n.size / 1024))} KB)`).join("<br>")
+            : "Carpeta vacía o sin archivos visibles.";
+          syncCodeFieldVisibility(appState.folderExtractedText);
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+      openFolderDocsPanel("");
+      $("folderFallbackInput").click();
+    });
+
+    $("folderFallbackInput").addEventListener("change", (e) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length) {
+        const rel = files[0].webkitRelativePath || "";
+        const root = rel.split("/")[0] || "Carpeta seleccionada";
+        $("targetFolderInput").value = root;
+        appState.targetFolder = root;
+      }
+      openFolderDocsPanel($("targetFolderInput").value);
+      handleFolderDocFiles(files);
+    });
+
+    $("folderDocsInput").addEventListener("change", (e) => {
+      handleFolderDocFiles(e.target.files);
+    });
+
+    $("verifyCodeRequiredToggle").addEventListener("change", () => syncCodeFieldVisibility(""));
+    $("csvCodeInput").addEventListener("input", (e) => {
+      appState.csvCode = e.target.value.trim();
+      updateGoS2State();
+    });
+
     $("realSourceUrlInput").addEventListener("input", (e) => {
       const val = e.target.value.trim();
       appState.realSourceUrl = val;
@@ -1847,7 +2026,6 @@
       const val = appState.realSourceUrl.trim();
       if (/^https?:\/\//i.test(val)) window.open(val, "_blank", "noopener,noreferrer");
     });
-    $("csvCodeInput").addEventListener("input", (e) => { appState.csvCode = e.target.value.trim(); });
 
     $("publicDocFile").addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
@@ -1857,23 +2035,26 @@
         const txt = String(reader.result || "");
         appState.publicExtractText = txt;
         $("publicExtractTextarea").value = txt;
-        $("importFeedback").innerHTML = `<div class="alert alert-info">Archivo público <strong>${escapeHtml(file.name)}</strong> cargado en el visor del expediente.</div>`;
+        syncCodeFieldVisibility(txt);
+        $("importFeedback").innerHTML = `<div class="alert alert-info">Extracto <strong>${escapeHtml(file.name)}</strong> cargado.</div>`;
       };
       reader.readAsText(file, "utf-8");
     });
 
     $("btnSavePublicExtract").addEventListener("click", () => {
       appState.publicExtractText = $("publicExtractTextarea").value.trim();
+      syncCodeFieldVisibility(appState.publicExtractText);
       $("importFeedback").innerHTML = appState.publicExtractText
-        ? `<div class="alert alert-success">Extracto público guardado (${appState.publicExtractText.length} caracteres).</div>`
-        : `<div class="alert alert-warning">No hay texto en el extracto público para guardar.</div>`;
+        ? `<div class="alert alert-success">Extracto guardado (${appState.publicExtractText.length} caracteres).</div>`
+        : `<div class="alert alert-warning">No hay texto en el extracto para guardar.</div>`;
     });
 
     $("btnImportar").addEventListener("click", () => {
       if (!appState.selectedExpediente) return;
       const folder = $("targetFolderInput").value.trim();
       if (!folder) {
-        $("importFeedback").innerHTML = `<div class="alert alert-danger">Debes indicar una carpeta de trabajo destino antes de importar el expediente.</div>`;
+        setBtnTrafficLight("btnImportar", "red");
+        $("importFeedback").innerHTML = `<div class="alert alert-danger">Selecciona o indica una carpeta de trabajo antes de ejecutar la descarga/lectura.</div>`;
         return;
       }
       const exp = appState.selectedExpediente;
@@ -1881,20 +2062,22 @@
       appState.realSourceUrl = $("realSourceUrlInput").value.trim();
       appState.csvCode = $("csvCodeInput").value.trim();
       appState.publicExtractText = $("publicExtractTextarea").value.trim();
-      appState.importStatus = "verified";
-      appState.parsedDocs = { pcap: exp.pcap, ppt: exp.ppt };
+      appState.downloadDone = true;
+      appState.importStatus = "downloaded";
 
       const paquete = [
-        `EXPEDIENTE IMPORTADO: ${exp.id}`,
+        `EXPEDIENTE: ${exp.id}`,
         `Régimen: ${exp.regimenLabel} (Tope: ${formatEuro(exp.umbralReferencia || 40000)})`,
         `Órgano: ${exp.organo}`,
         `Fuente: ${exp.source}`,
-        `URL: ${exp.urlBuscadorPlacsp}`,
+        `URL indicada: ${appState.realSourceUrl || exp.urlBuscadorPlacsp}`,
+        `Código verificación/cotejo: ${appState.csvCode || "No indicado"}`,
         `Ubicación: ${exp.municipio} (${exp.provincia})`,
         `Objeto: ${exp.objeto}`,
         `PBL (sin IVA): ${formatEuro(exp.pbl)}`,
         `Fecha límite: ${exp.fechaLimite}`,
-        `Carpeta de trabajo indicada: ${folder}`
+        `Carpeta de trabajo: ${folder}`,
+        `Archivos leídos en carpeta: ${appState.folderFilesMeta.map((f) => f.name).join(", ") || "Ninguno"}`
       ].join("\n");
       const blob = new Blob([paquete], { type: "text/plain;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -1904,19 +2087,59 @@
       a.click();
       URL.revokeObjectURL(url);
 
-      $("importBadge").className = "badge badge-ok";
-      $("importBadge").textContent = "Importado y verificado";
-      $("importFeedback").innerHTML = `<div class="alert alert-success"><strong>Importación completada:</strong> Se ha descargado <code>Expediente_${exp.id}.txt</code>.</div>`;
+      setBtnTrafficLight("btnImportar", "green");
+      setBtnTrafficLight("btnVerifyAcreditar", "red");
+      $("btnVerifyAcreditar").disabled = false;
+      $("manualConfirmBox").style.display = "block";
+      $("manualConfirmCheckbox").checked = false;
+      $("importBadge").className = "badge badge-pend";
+      $("importBadge").textContent = "Descargado · Pendiente verificar";
+      $("importFeedback").innerHTML = `<div class="alert alert-info">Ficha <code>Expediente_${exp.id}.txt</code> descargada y carpeta leída (${appState.folderFilesMeta.length} archivo(s)). Ahora contrasta y pulsa <strong>2. Verificar / Acreditar</strong> para extrapolar a las pantallas 2–4.</div>`;
       $("btnSelectFolderConfirm").disabled = false;
-      $("btnGoS2").disabled = false;
-
-      syncNotesFromS1ToS2();
-      syncNotesFromS2ToS3();
-      syncNotesFromS3ToS4();
       updateLocksAndHeader();
-      renderDynamicS2();
-      renderDynamicS3();
-      renderS4Summary();
+    });
+
+    $("btnVerifyAcreditar").addEventListener("click", () => {
+      const exp = appState.selectedExpediente;
+      if (!exp || !appState.downloadDone) return;
+      const urlVal = $("realSourceUrlInput").value.trim();
+      const urlValid = /^https?:\/\//i.test(urlVal);
+      const combined = (appState.folderExtractedText + "\n" + ($("publicExtractTextarea").value || "")).toLowerCase();
+      const idMatch = exp.id ? combined.includes(String(exp.id).toLowerCase()) : false;
+      const manualOk = $("manualConfirmCheckbox").checked;
+      const filesOk = appState.folderFilesMeta.length > 0;
+
+      const checks = [
+        `Carpeta: ${appState.targetFolder ? "OK" : "Falta"}`,
+        `Archivos leídos: ${filesOk ? appState.folderFilesMeta.length : "0 (revisión manual)"}`,
+        `URL pública: ${urlValid ? "Formato válido" : "No indicada / sin validar"}`,
+        `Coincidencia texto/ID: ${idMatch ? "Detectada" : "No detectada automáticamente"}`,
+        `Confirmación usuario: ${manualOk ? "Marcada" : "Pendiente"}`
+      ];
+      $("contrastSummaryText").textContent = checks.join(" · ");
+
+      if (manualOk && urlValid && (filesOk || idMatch)) {
+        setBtnTrafficLight("btnVerifyAcreditar", "green");
+        appState.importStatus = "verified";
+        appState.parsedDocs = { pcap: exp.pcap, ppt: exp.ppt };
+        $("importBadge").className = "badge badge-ok";
+        $("importBadge").textContent = "Verificado y acreditado";
+        $("importFeedback").innerHTML = `<div class="alert alert-success"><strong>Verificado:</strong> Contraste coherente y confirmado por usuario. Datos extrapolados a Pantallas 2–4.</div>`;
+        syncNotesFromS1ToS2();
+        syncNotesFromS2ToS3();
+        syncNotesFromS3ToS4();
+        renderDynamicS2();
+        renderDynamicS3();
+        renderS4Summary();
+      } else {
+        setBtnTrafficLight("btnVerifyAcreditar", "amber");
+        appState.importStatus = "review";
+        $("importBadge").className = "badge badge-pend";
+        $("importBadge").textContent = "Revisión / Contraste parcial";
+        $("importFeedback").innerHTML = `<div class="alert alert-warning"><strong>Contraste incompleto:</strong> Para pasar a verde se requiere confirmación marcada, URL válida (<code>http(s)://</code>) y al menos un archivo leído o coincidencia del ID en el extracto.</div>`;
+      }
+      updateLocksAndHeader();
+      updateGoS2State();
     });
 
     $("btnSelectFolderConfirm").addEventListener("click", () => {
