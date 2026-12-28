@@ -310,6 +310,26 @@
     }
 
     .table-wrap { overflow-x: auto; }
+    .table-footer-bar {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      padding-top: 10px;
+      margin-top: 2px;
+    }
+    .manual-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .manual-actions-left {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
     table {
       width: 100%;
       border-collapse: collapse;
@@ -661,12 +681,14 @@
             <label for="newExpObjeto">Objeto del contrato (Obra / Instalación / Servicio / Suministro) *</label>
             <input type="text" id="newExpObjeto" placeholder="Descripción oficial del contrato" />
           </div>
-          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-            <button type="button" class="btn btn-primary btn-sm" id="btnAddRealExp">Añadir a la lista de estudio</button>
-            <label class="btn btn-secondary btn-sm" style="margin:0; cursor:pointer;">
-              Importar JSON/CSV <input type="file" id="fileImportExpList" accept=".json,.csv" style="display:none;" />
-            </label>
-            <button type="button" class="btn btn-secondary btn-sm" id="btnClearExpList">Vaciar lista</button>
+          <div class="manual-actions-row">
+            <div class="manual-actions-left">
+              <button type="button" class="btn btn-primary btn-sm" id="btnAddRealExp">Añadir a la lista de estudio</button>
+              <label class="btn btn-secondary btn-sm" style="margin:0; cursor:pointer;">
+                Importar JSON/CSV <input type="file" id="fileImportExpList" accept=".json,.csv" style="display:none;" />
+              </label>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnClearManualForm" title="Limpia solo los campos del formulario sin borrar expedientes de la tabla">Borrar datos convocatoria</button>
           </div>
         </details>
 
@@ -723,6 +745,9 @@
             </thead>
             <tbody id="convocatoriasBody"></tbody>
           </table>
+        </div>
+        <div class="table-footer-bar no-print">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnClearExpList">Vaciar lista</button>
         </div>
       </div>
 
@@ -2043,8 +2068,23 @@
       reader.readAsText(file, "utf-8");
     });
 
+    $("btnClearManualForm").addEventListener("click", () => {
+      $("newExpId").value = "";
+      $("newExpRegimen").selectedIndex = 0;
+      $("newExpSubtipo").selectedIndex = 0;
+      $("newExpCpv").value = "";
+      $("newExpNivel").selectedIndex = 0;
+      $("newExpOrgano").value = "";
+      $("newExpPbl").value = "";
+      $("newExpUbicacion").value = "";
+      $("newExpUrl").value = "";
+      $("newExpObjeto").value = "";
+      const fileInp = $("fileImportExpList");
+      if (fileInp) fileInp.value = "";
+    });
+
     $("btnClearExpList").addEventListener("click", () => {
-      if (!confirm("¿Vaciar la lista de convocatorias cargadas?")) return;
+      if (!confirm("¿Vaciar toda la lista de convocatorias cargadas?")) return;
       CATALOGO_REALES = [];
       saveExpedientes(CATALOGO_REALES);
       appState.selectedExpediente = null;
