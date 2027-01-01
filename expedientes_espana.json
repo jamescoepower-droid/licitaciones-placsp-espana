@@ -1,1 +1,22 @@
-[]
+[
+  {
+    "id": "21241434",
+    "estado": "PUB",
+    "enPlazo": true,
+    "cpv": "90511000",
+    "nivel": "local",
+    "nivelLabel": "Local",
+    "regimen": "servicios_15k",
+    "regimenLabel": "Menor · Servicios · art. 17 (< 15.000 €)",
+    "umbralReferencia": 15000,
+    "organo": "Junta de Gobierno local del Ayuntamiento de Meruelo",
+    "municipio": "Ver expediente",
+    "provincia": "España",
+    "ccaa": "",
+    "objeto": "Servicio de recogida y transporte de residuos voluminosos y enseres en el término municipal de Meruelo utilizando un camión plataforma o furgoneta con un conductor y peón especializado y su traslado a cualquier centro autorizado",
+    "pbl": 8280.0,
+    "fechaLimite": "2027-01-18 12:00",
+    "source": "PLACSP ATOM (PUB)",
+    "url": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=jqNBqutFp%2BPgL1BHd3qjQA%3D%3D"
+  }
+]
